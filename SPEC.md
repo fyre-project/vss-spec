@@ -1,15 +1,15 @@
 # View Style Sheets (VSS) Specification
 
-**Version:** 1.0 (Draft)  
-**Status:** Proposed Authoritative Specification  
-**Media Types:** `text/<dialect>+vss` (`text/swiftui+vss`, `text/jetpack+vss`, `text/qt+vss`, `text/ratatui+vss`, `text/bubbletea+vss`; generic `text/vss`)  
-**Companion Specification:** [View Markup Language (VML) 2.0](https://github.com/fyre-project/vml-spec/blob/main/SPEC.md)
+**Version:** 1.1.0  
+**Status:** Authoritative Specification (supersedes VSS 1.0 Draft)  
+**Media Types:** `text/<dialect>+vss` (`text/swiftui+vss`, `text/jetpack+vss`, `text/qt+vss`, `text/gtk+vss`, `text/iced+vss`, `text/gpui+vss`, `text/dear-imgui+vss`, `text/lvgl+vss`, `text/ratatui+vss`, `text/bubbletea+vss`; generic `text/vss`)  
+**Companion Specifications:** [View Markup Language (VML) 2.1.0](https://github.com/fyre-project/vml-spec/blob/main/SPEC.md) · [Fyre Native Client Specification v1.2.0](https://github.com/fyre-project/client-spec/blob/main/SPEC.md)
 
 ---
 
 ## Abstract
 
-View Style Sheets (VSS) is a **UI-framework-agnostic stylesheet language** for styling live native user interface trees (such as VML documents rendered via SwiftUI, Jetpack Compose, UIKit, AppKit, WinUI, or other native toolkits) running inside a web engine (such as Crane).
+View Style Sheets (VSS) is a **UI-framework-agnostic stylesheet language** for styling live native user interface trees (such as VML documents rendered via SwiftUI, Jetpack Compose, Qt 6 Quick, GTK 4, Iced, GPUI, Dear ImGui, LVGL, Ratatui, Bubble Tea, WinUI, or other native toolkits) running inside a web engine (such as [Crane](https://github.com/zig-whatwg/crane)).
 
 VSS combines two proven ideas without forcing native UI toolkits into an HTML/CSS box model:
 
@@ -22,6 +22,7 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 
 ## Table of Contents
 
+- [Summary of Changes (VSS 1.0 → 1.1.0)](#summary-of-changes-vss-10--110)
 1. [Architecture & Design Principles](#1-architecture--design-principles)
 2. [Conformance & Security](#2-conformance--security)
 3. [Media Types, Loading & PWA Caching](#3-media-types-loading--pwa-caching)
@@ -29,7 +30,7 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 5. [Selectors & Case Sensitivity](#5-selectors--case-sensitivity)
 6. [Rule Bodies: Tokens vs. Native Modifier Statements](#6-rule-bodies-tokens-vs-native-modifier-statements)
 7. [Cascade, Ordering & Composition Semantics](#7-cascade-ordering--composition-semantics)
-8. [Custom Properties (`--*`), `var()`, and `attr()` Substitution](#8-custom-properties---var-and-attr-substitution)
+8. [Custom Properties (`--*`), `var()`, and `attr()` Substitution](#8-custom-properties----var-and-attr-substitution)
 9. [At-Rules (`@layer`, `@media`, `@supports`, `@font-face`, `@import`)](#9-at-rules-layer-media-supports-font-face-import)
 10. [CSS Nesting (`&`)](#10-css-nesting-)
 11. [Dialect Post-Processing Contracts](#11-dialect-post-processing-contracts)
@@ -40,6 +41,14 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 
 ---
 
+## Summary of Changes (VSS 1.0 → 1.1.0)
+
+1. **Canonical `attr()` Types Unified with VML 2.1.0 (§8.3 & §14):** Added `<length>` and `<boolean>` so VSS 1.1 and VML 2.1 share the exact 10 canonical `attr()` types (`<string>`, `<number>`, `<integer>`, `<length>`, `<angle>`, `<color>`, `<url>`, `<boolean>`, `<ident>`, `*`), strictly as one-way downward attribute reads.
+2. **Canonical 19 `target` Tokens & Expanded `@media` Features (§9.2):** Aligned `target` with the exact 19 canonical target tokens (`ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`, `android`, `android-tv`, `wear-os`, `android-xr`, `linux`, `omarchy`, `windows`, `kiosk`, `automotive`, `watch`, `embedded`, `desktop-sim`, `terminal`; legacy unhyphenated aliases accepted on parse only), added `dynamic-type`, `theme`, `compositor`, `cols`, and `rows` to `@media`, and updated `prefers-color-scheme` to always evaluate concrete resolved `light` or `dark`.
+3. **Strict `@media` vs. `@supports` Separation (§9.3):** Moved platform `target` queries out of `@supports` into `@media`, and aligned `@supports` with the boot-time frozen `DialectManifest` elements/modifiers contract.
+
+---
+
 ## 1. Architecture & Design Principles
 
 ### 1.1 Why Not Plain CSS?
@@ -47,7 +56,7 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 Standard CSS models styling as an **unordered map of `property: value` pairs** targeting an HTML box layout engine (`display`, `margin`, `border`, `padding`, `flex`). That model breaks down on native UI frameworks:
 
 - **Modifier order is semantic, not commutative.** In SwiftUI and Jetpack Compose, applying `padding(16)` *before* `background(blue)` paints a blue background including the 16pt inset; applying `background(blue)` *before* `padding(16)` paints blue only behind the content with 16pt empty margin outside. An unordered CSS property map cannot represent this without inventing synthetic abstractions.
-- **Native frameworks have rich, typed, stateful modifiers.** Modifiers accept enums, shapes, materials, gradients, spring animations, platform styles, named slots, and reactive bindings that do not map cleanly onto flat CSS properties.
+- **Native frameworks have rich, typed, expressive modifiers.** Modifiers accept enums, shapes, materials, gradients, spring animations, platform styles, named slots, and dynamic one-way `attr()` attribute reads that do not map cleanly onto flat CSS properties.
 - **Native frameworks already ship first-class layout engines.** Wrapping SwiftUI or Compose in a CSS flexbox/grid re-implementation sacrifices native ergonomics, accessibility, Dynamic Type, haptics, and platform fidelity.
 
 ### 1.2 Why Keep CSS's Outer Shell?
@@ -66,7 +75,7 @@ While CSS's *property vocabulary* is HTML-specific, CSS's **stylesheet architect
 1. **Framework-Agnostic Core:** The VSS parser, selector matcher, cascade engine, and `--var()` resolver MUST NOT hardcode SwiftUI, Jetpack Compose, or any other UI toolkit's modifier names.
 2. **Ordered Functional Composition:** Modifier statements execute in deterministic order — never collapsed into an unordered property bag.
 3. **Tokens Override, Modifiers Compose:** Values meant to be overridden across themes, breakpoints, or states use inheritable `--custom-properties`; modifier chains compose in cascade order.
-4. **Zero Translation Tax:** Modifier calls inside VSS rule blocks use the exact same dialect grammar as inline `style="..."` attributes in the host markup language (e.g., VML 2.0).
+4. **Zero Translation Tax:** Modifier calls inside VSS rule blocks use the exact same dialect grammar as inline `style="..."` attributes in the host markup language (e.g., VML 2.1).
 5. **No Invented Web Paths:** Fetching, CORS, HTTP caching, Service Workers, `matchMedia`, pseudo-class state, and DevTools inspection flow through the browser engine's standard mechanisms.
 
 ### 1.4 Responsibility Boundary (VSS Engine vs. Native Dialect Renderer)
@@ -101,7 +110,7 @@ The key words `MUST`, `MUST NOT`, `REQUIRED`, `SHOULD`, `SHOULD NOT`, and `MAY` 
 Conformant VSS engines MUST enforce:
 
 1. **Maximum `@import` depth:** MUST cap nested `@import` chains (RECOMMENDED: 8) and detect/break `@import` cycles.
-2. **URL scheme sanitization:** `@import` and `@font-face` `src: url(...)` MUST reject unsafe schemes (`javascript:`, `vbscript:`, `file:` from remote origins) and enforce standard same-origin / CORS policies.
+2. **URL scheme sanitization:** `@import` MUST enforce strict `http`/`https` allowlists, and `@font-face` `src: url(...)` MUST enforce strict `http`, `https`, and bounded `data:font/*` allowlists — unconditionally rejecting `file://`, `javascript:`, `vbscript:`, `intent://`, `data:text/html`, ASCII control characters (`\r`, `\n`, `\0`), protocol-relative bypasses (`//`), and path traversal (`..`, `%2e`) while enforcing standard same-origin / CORS policies.
 3. **Bounded parsing & expansion:** MUST enforce bounded nesting depth (RECOMMENDED: 64), bounded `var()` substitution depth/expansion size (preventing exponential "billion-laughs" `--a: var(--b) var(--b)` expansion!), and stylesheet byte budgets.
 4. **Iterative evaluation:** Selector matching and stylesheet AST traversal MUST NOT risk call-stack overflow on deep DOM trees or deeply nested rules.
 
@@ -118,6 +127,11 @@ VSS uses the `+vss` structured syntax suffix under `text/`:
 | `text/swiftui+vss` | VSS stylesheet containing SwiftUI modifier statements |
 | `text/jetpack+vss` | VSS stylesheet containing Jetpack Compose `Modifier` statements |
 | `text/qt+vss` | VSS stylesheet containing Qt 6 / Qt Quick modifier statements |
+| `text/gtk+vss` | VSS stylesheet containing GTK 4 / Libadwaita modifier statements |
+| `text/iced+vss` | VSS stylesheet containing Iced GPU desktop modifier statements |
+| `text/gpui+vss` | VSS stylesheet containing GPUI desktop modifier statements |
+| `text/dear-imgui+vss` | VSS stylesheet containing Dear ImGui immediate-mode style statements |
+| `text/lvgl+vss` | VSS stylesheet containing LVGL embedded / kiosk style statements |
 | `text/ratatui+vss` | VSS stylesheet containing Ratatui terminal style & layout statements |
 | `text/bubbletea+vss` | VSS stylesheet containing Bubble Tea / Lip Gloss v2 terminal style statements |
 | `text/<dialect>+vss` | VSS stylesheet for any registered native UI dialect `<dialect>` |
@@ -150,7 +164,7 @@ A host VML document loads external VSS stylesheets using the standard HTML/web `
 External `.vss` resources are standard subresources fetched by the browser engine:
 
 - They MUST participate in standard HTTP caching (`Cache-Control`, `ETag`, `Last-Modified`), Service Worker `fetch` interception, and Cache API offline storage.
-- Stylesheet requests carry the engine's live `Accept` profile header (Section 4 of VML 2.0), enabling optional server-side negotiation when desired.
+- Stylesheet requests carry the engine's live `Accept` profile header (Section 4 of VML 2.1), enabling optional server-side negotiation when desired.
 - Native clients MUST NOT build a separate ad-hoc `.vss` HTTP cache outside the browser engine.
 
 ---
@@ -350,7 +364,7 @@ var( --custom-property-name , <fallback-tokens> )
 
 ### 8.3 `attr()` DOM Attribute Substitution (VSS Core)
 
-Following CSS Values and Units Level 5, VSS Core (Crane) resolves `attr(...)` expressions alongside `var(...)` against the matched element's live DOM attributes before delivering modifier statements to the native dialect renderer:
+Following CSS Values and Units Level 5, VSS Core (Crane) resolves `attr(...)` expressions alongside `var(...)` against the matched element's live DOM attributes as **strictly one-way downward reads** before delivering modifier statements to the native dialect renderer (two-way client-side data binding is FORBIDDEN):
 
 ```text
 attr( <attr-name> )
@@ -367,13 +381,15 @@ Example:
 }
 ```
 
-Resolution rules:
+Resolution rules (10 canonical types unified with VML 2.1.0):
 
-1. **Exact Case Lookup:** `<attr-name>` matches the element's live DOM attribute using exact case-sensitive lookup (consistent with VML 2.0).
+1. **Exact Case Lookup (Same Element Only):** `<attr-name>` matches the element's live DOM attribute using exact case-sensitive lookup (never ancestors or siblings).
 2. **Type Serialization:**
    - Default (omitted `type(...)`) or `type(<string>)`: substitutes a properly escaped quoted string literal (`"..."`).
    - `type(<number>)` / `type(<integer>)`: validates a finite numeric/integer attribute value and substitutes the raw numeric literal.
-   - `type(<color>)` / `type(<angle>)` / `type(<url>)` / `type(<ident>)` / `type(*)`: validates/substitutes the token sequence for the target dialect.
+   - `type(<length>)`: validates a finite numeric or dimension length token (e.g., `16`, `16.dp`, `12px`) and substitutes it for the target dialect.
+   - `type(<boolean>)`: parses strictly per VML 2.1 §3.4 boolean semantics (`"true"`/`"1"` or presence-boolean truthy → `true`; `"false"`/`"0"` → `false`) and substitutes the boolean literal.
+   - `type(<angle>)` / `type(<color>)` / `type(<url>)` / `type(<ident>)` / `type(*)`: validates/substitutes the corresponding token sequence for the target dialect (enforcing URL allowlists for `<url>`).
 3. **Missing or Invalid Attribute:** Substitutes `<fallback-tokens>` if provided (recursively resolving `var()`/`attr()` inside the fallback); otherwise marks only the containing modifier statement invalid and logs a diagnostic warning.
 4. **Automatic Reactivity:** Because VSS Core owns `attr()` expansion, mutating any attribute referenced by `attr(...)` on element `E` MUST automatically mark `E` dirty for incremental style recomputation without requiring the native renderer to parse `attr()` syntax or track attribute dependencies.
 
@@ -402,11 +418,11 @@ Unlayered rules ALWAYS have higher cascade priority than layered rules.
 
 ### 9.2 `@media` (Responsive & Platform Queries)
 
-VSS supports standard CSS Media Queries Level 4/5 syntax (`and`, `or`, `not`, range syntax `width >= 768px`) combining standard web features with native platform features aligned with VML 2.0's `Accept` profile:
+VSS supports standard CSS Media Queries Level 4/5 syntax (`and`, `or`, `not`, range syntax `width >= 768px`, `cols >= 90`) combining standard web features with native platform features aligned with VML 2.1's `Accept` profile:
 
 | Media Feature | Standard / Native | Example Values |
 |---|---|---|
-| `prefers-color-scheme` | Standard CSS | `light`, `dark` |
+| `prefers-color-scheme` | Standard CSS | `light`, `dark` *(always concrete resolved scheme; `system` is NEVER evaluated or emitted)* |
 | `prefers-reduced-motion` | Standard CSS | `no-preference`, `reduce` |
 | `prefers-contrast` | Standard CSS | `no-preference`, `more`, `less` |
 | `prefers-reduced-transparency` | Standard CSS | `no-preference`, `reduce` |
@@ -414,16 +430,21 @@ VSS supports standard CSS Media Queries Level 4/5 syntax (`and`, `or`, `not`, ra
 | `width` / `min-width` / `max-width` / `height` | Standard CSS | Logical points/dp (`min-width: 768px`, `width >= 600px`) |
 | `color-gamut` | Standard CSS | `srgb`, `p3`, `rec2020` |
 | `hover` / `pointer` | Standard CSS | `hover: hover\|none`, `pointer: fine\|coarse\|none` |
-| `target` | Native Platform | `ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`, `android`, `wearos`, `androidtv` |
-| `input` | Native Platform | `touch`, `pointer`, `focus`, `crown`, `gaze` |
+| `target` | Native Platform | Canonical 19 tokens: `ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`, `android`, `android-tv`, `wear-os`, `android-xr`, `linux`, `omarchy`, `windows`, `kiosk`, `automotive`, `watch`, `embedded`, `desktop-sim`, `terminal` *(legacy aliases `androidtv`, `wearos`, `androidxr` accepted on parse only, NEVER emitted)* |
+| `input` | Native Platform | `touch`, `pointer`, `focus`, `crown`, `gaze`, `keyboard` |
 | `h-size` / `v-size` | Native Platform | `compact`, `regular` |
 | `spatial` | Native Platform | `none`, `window`, `volume`, `immersive` |
 | `dir` | Native Platform | `ltr`, `rtl` |
 | `os` | Native Platform | Numeric version comparison (`os >= 26.0`, `os >= 18.0`) |
+| `dynamic-type` | Native Platform | `xSmall`..`xxxLarge`, `accessibility1`..`accessibility5` |
+| `theme` | Desktop / WM | Active desktop/compositor theme token (`tokyo-night`, `catppuccin`, `gruvbox`, `nord`, `rose-pine`, `kanagawa`) |
+| `compositor` | Desktop / WM | `hyprland`, `kwin`, `mutter`, `sway`, `quartz`, `dwm`, `x11` |
+| `cols` | Terminal UI | Positive integer terminal column count; supports range syntax (`cols >= 90`, `max-cols: 89`) |
+| `rows` | Terminal UI | Positive integer terminal row count; supports range syntax (`rows >= 24`, `min-rows: 30`) |
 
 ### 9.3 `@supports` (Native Capability & Modifier Queries)
 
-Unlike CSS `@supports (property: value)`, VSS `@supports` queries the active dialect renderer's **registered capabilities** — eliminating brittle OS-version checks:
+Unlike CSS `@supports (property: value)`, VSS `@supports` queries the active dialect renderer's **boot-time registered element & modifier capabilities** — eliminating brittle OS-version checks:
 
 ```css
 /* Check whether a modifier (or specific signature) is supported on the current OS & device */
@@ -440,8 +461,15 @@ Unlike CSS `@supports (property: value)`, VSS `@supports` queries the active dia
 }
 
 /* Check whether a view element is registered in the active client */
-@supports (element(GlassEffectContainer)) and (target: ios) {
+@supports (element(GlassEffectContainer)) {
   .glass-group { padding(8); }
+}
+
+/* Combine @media (platform target) with @supports (native element/modifier capability) */
+@media (target: ios) {
+  @supports (element(GlassEffectContainer)) {
+    .glass-group { padding(12); }
+  }
 }
 
 /* Check whether a modifier supports a specific argument syntax */
@@ -451,12 +479,13 @@ Unlike CSS `@supports (property: value)`, VSS `@supports` queries the active dia
 ```
 
 Evaluation rules:
-- `@supports (<modifier-call>)`: Returns `true` iff the active dialect renderer recognizes and supports executing that modifier call natively on the current platform & OS version (not merely as a no-op fallback!).
+- `@supports (<modifier-call>)`: Returns `true` iff the active dialect renderer recognizes and genuinely executes that modifier call on the current platform & OS version (not merely as a no-op fallback or stub!).
 - `@supports (element(<ElementName>))`: Returns `true` iff `<ElementName>` is registered and supported on the current platform & OS version.
 - Supports `not (...)`, `(...) and (...)`, and `(...) or (...)` combinators.
+- **No `@media` Features Inside `@supports`:** Platform targets (`target: ...`), themes (`theme: ...`), terminal dimensions (`cols`, `rows`), and other media features belong exclusively in `@media` and MUST NOT appear inside `@supports (...)`.
 - Unknown or unparseable `@supports` conditions evaluate to `false` (never crash!).
 
-**Capability Manifest & Memoization Contract:** To avoid synchronous bridge/FFI overhead during stylesheet parsing, the native dialect renderer SHOULD publish a flat capability manifest (supported element names and modifier names) to the VSS engine at session initialization for O(1) local lookup. For argument-specific signature probes (such as `@supports (tabViewStyle(.sidebarAdaptable))`), the VSS engine MAY query the dialect renderer's capability oracle and MUST memoize the boolean result per `(dialect, OS profile, normalized query)` for the lifetime of the session.
+**Capability Manifest & Memoization Contract:** To avoid synchronous bridge/FFI overhead during stylesheet parsing, the native dialect renderer publishes its frozen boot-time capability manifest (`DialectManifest` elements & modifiers, frozen at `engine.start()`) to the VSS engine at session initialization for O(1) local lookup. For argument-specific signature probes (such as `@supports (tabViewStyle(.sidebarAdaptable))`), the VSS engine MAY query the dialect renderer's lock-free capability oracle and MUST memoize the boolean result per `(dialect, OS profile, normalized query)` for the lifetime of the session.
 
 ### 9.4 `@font-face` (Web Fonts)
 
@@ -616,7 +645,8 @@ ModifierToken   = VarFunc
 VarFunc         = "var(" , WS? , "--" , IDENT , [ WS? , "," , WS? , BalancedValue ] , WS? , ")" ;
 AttrFunc        = "attr(" , WS? , IDENT , [ WS , "type(" , WS? , AttrType , WS? , ")" ] ,
                   [ WS? , "," , WS? , BalancedValue ] , WS? , ")" ;
-AttrType        = "<string>" | "<number>" | "<integer>" | "<color>" | "<angle>" | "<url>" | "<ident>" | "*" ;
+AttrType        = "<string>" | "<number>" | "<integer>" | "<length>" | "<angle>"
+                | "<color>" | "<url>" | "<boolean>" | "<ident>" | "*" ;
 
 SupportsCond    = "not" , WS , SupportsInParens
                 | SupportsInParens , { WS , ( "and" | "or" ) , WS , SupportsInParens } ;
@@ -663,7 +693,7 @@ Because `@font-face`, `@layer`, `@media`, and `--custom-properties` belong to **
     }
   }
 
-  @media (target: watchos), (target: wearos) {
+  @media (target: watchos), (target: wear-os) {
     :root {
       --radius-card: 10;
       --pad-card: 8;
@@ -787,7 +817,7 @@ The **exact same VSS Core engine**, `@layer`, `@media`, `:hover`/`:disabled`, an
     &:disabled { alpha(0.45f); }
   }
 
-  @media (target: androidtv) {
+  @media (target: android-tv) {
     .card:focus {
       border(width: 3.dp, color: var(--brand-primary), shape: RoundedCornerShape(var(--radius-card).dp));
       scale(1.04f);
@@ -820,9 +850,9 @@ Because VSS Core treats modifier statements as balanced dialect token streams af
 1. Register a media type `text/<toolkit>+vss`.
 2. Provide a dialect parser for the toolkit's modifier statements.
 3. Implement `@supports (...)` capability lookup against the toolkit's runtime registry.
-4. Consume the per-node ordered modifier sequence emitted by Crane's VSS engine (or [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock) during development).
+4. Consume the per-node ordered modifier sequence emitted by Crane's VSS engine (or [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock) `v0.3.0` during development).
 
-**Reference Dialect Implementations:** [`fyre-swiftui`](https://github.com/fyre-project/fyre-swiftui) (`text/swiftui+vss`), [`fyre-jetpack`](https://github.com/fyre-project/fyre-jetpack) (`text/jetpack+vss`), [`fyre-qt`](https://github.com/fyre-project/fyre-qt) (`text/qt+vss`), [`fyre-ratatui`](https://github.com/fyre-project/fyre-ratatui) (`text/ratatui+vss`), and [`fyre-bubbletea`](https://github.com/fyre-project/fyre-bubbletea) (`text/bubbletea+vss`).
+**Reference Dialect Implementations (All 10 Existing Fyre Clients):** [`fyre-swiftui`](https://github.com/fyre-project/fyre-swiftui) (`text/swiftui+vss`), [`fyre-jetpack`](https://github.com/fyre-project/fyre-jetpack) (`text/jetpack+vss`), [`fyre-qt`](https://github.com/fyre-project/fyre-qt) (`text/qt+vss`), [`fyre-gtk`](https://github.com/fyre-project/fyre-gtk) (`text/gtk+vss`), [`fyre-iced`](https://github.com/fyre-project/fyre-iced) (`text/iced+vss`), [`fyre-gpui`](https://github.com/fyre-project/fyre-gpui) (`text/gpui+vss`), [`fyre-dear-imgui`](https://github.com/fyre-project/fyre-dear-imgui) (`text/dear-imgui+vss`), [`fyre-lvgl`](https://github.com/fyre-project/fyre-lvgl) (`text/lvgl+vss`), [`fyre-ratatui`](https://github.com/fyre-project/fyre-ratatui) (`text/ratatui+vss`), and [`fyre-bubbletea`](https://github.com/fyre-project/fyre-bubbletea) (`text/bubbletea+vss`).
 
 ---
 

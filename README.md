@@ -8,12 +8,13 @@
 
 # View Style Sheets (VSS) Specification
 
-Authoritative specification for **View Style Sheets (VSS) 1.0** — a **UI-framework-agnostic stylesheet language** pairing a CSS-standard outer cascade (`@layer`, `@media`, `@supports`, `@font-face`, `@import`, `&` nesting, selectors, inheritable `--custom-properties` + `var()`/`attr()`) with **ordered native modifier statements** for any UI toolkit.
+Authoritative specification for **View Style Sheets (VSS) 1.1.0** — a **UI-framework-agnostic stylesheet language** pairing a CSS-standard outer cascade (`@layer`, `@media`, `@supports`, `@font-face`, `@import`, `&` nesting, selectors, inheritable `--custom-properties` + `var()`/one-way `attr()`) with **ordered native modifier statements** for any UI toolkit.
 
-- **Read the full specification:** [SPEC.md](./SPEC.md) (`v1.0.0-draft`)
-- **Companion markup specification:** [View Markup Language (VML) 2.0](https://github.com/fyre-project/vml-spec/blob/main/SPEC.md)
-- **Shared Zig mock engine:** [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock)
-- **Client specification & generator skill:** [`fyre-project/client-spec`](https://github.com/fyre-project/client-spec)
+- **Read the full specification:** [SPEC.md](./SPEC.md) (`v1.1.0`)
+- **Companion markup specification:** [View Markup Language (VML) 2.1.0](https://github.com/fyre-project/vml-spec/blob/main/SPEC.md)
+- **Shared Zig mock engine:** [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock) (`v0.3.0`)
+- **Client specification & generator skill:** [`fyre-project/client-spec`](https://github.com/fyre-project/client-spec) (`v1.2.0`)
+- **Crane web engine:** [`zig-whatwg/crane`](https://github.com/zig-whatwg/crane)
 
 ## Responsibility Split
 
@@ -28,10 +29,15 @@ Authoritative specification for **View Style Sheets (VSS) 1.0** — a **UI-frame
 | `text/swiftui+vss` | SwiftUI modifier statements (Apple OS 18–26) | [`fyre-project/fyre-swiftui`](https://github.com/fyre-project/fyre-swiftui) |
 | `text/jetpack+vss` | Jetpack Compose `Modifier` & Material 3 statements | [`fyre-project/fyre-jetpack`](https://github.com/fyre-project/fyre-jetpack) ([Dialect Reference](https://github.com/fyre-project/fyre-jetpack/blob/main/docs/vss-jetpack-dialect.md)) |
 | `text/qt+vss` | Qt 6 / Qt Quick modifier statements | [`fyre-project/fyre-qt`](https://github.com/fyre-project/fyre-qt) |
+| `text/gtk+vss` | GTK 4 / Libadwaita modifier statements | [`fyre-project/fyre-gtk`](https://github.com/fyre-project/fyre-gtk) |
+| `text/iced+vss` | Iced GPU desktop modifier statements | [`fyre-project/fyre-iced`](https://github.com/fyre-project/fyre-iced) |
+| `text/gpui+vss` | GPUI desktop modifier statements | [`fyre-project/fyre-gpui`](https://github.com/fyre-project/fyre-gpui) |
+| `text/dear-imgui+vss` | Dear ImGui immediate-mode style statements | [`fyre-project/fyre-dear-imgui`](https://github.com/fyre-project/fyre-dear-imgui) |
+| `text/lvgl+vss` | LVGL embedded / kiosk style statements | [`fyre-project/fyre-lvgl`](https://github.com/fyre-project/fyre-lvgl) |
 | `text/ratatui+vss` | Ratatui terminal style & layout statements | [`fyre-project/fyre-ratatui`](https://github.com/fyre-project/fyre-ratatui) |
 | `text/bubbletea+vss` | Bubble Tea / Lip Gloss v2 terminal style statements | [`fyre-project/fyre-bubbletea`](https://github.com/fyre-project/fyre-bubbletea) |
 
 ## Versioning
 
 - `SPEC.md` on `main` tracks the active specification at a stable URL (`https://github.com/fyre-project/vss-spec/blob/main/SPEC.md`).
-- Frozen point-in-time releases are published via git tags (starting at `v1.0.0-draft`).
+- Frozen point-in-time releases are published via git tags (current: `v1.1.0`).
