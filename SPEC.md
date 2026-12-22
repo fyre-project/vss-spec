@@ -43,7 +43,7 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 
 ## Summary of Changes (VSS 1.0 → 1.1.0)
 
-1. **Canonical `attr()` Types Unified with VML 2.1.0 (§8.3 & §14):** Added `<length>` and `<boolean>` so VSS 1.1 and VML 2.1 share the exact 10 canonical `attr()` types (`<string>`, `<number>`, `<integer>`, `<length>`, `<angle>`, `<color>`, `<url>`, `<boolean>`, `<ident>`, `*`), strictly as one-way downward attribute reads.
+1. **Canonical `attr()` Types Unified with VML 2.1.0 (§8.3 & §14):** Added `<length>` and `<boolean>` so VSS 1.1 and VML 2.1 share the exact 9 canonical `attr()` types (`<string>`, `<number>`, `<integer>`, `<length>`, `<angle>`, `<color>`, `<boolean>`, `<ident>`, `*`), strictly as one-way downward attribute reads.
 2. **Canonical 19 `target` Tokens & Expanded `@media` Features (§9.2):** Aligned `target` with the exact 19 canonical target tokens (`ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`, `android`, `android-tv`, `wear-os`, `android-xr`, `linux`, `omarchy`, `windows`, `kiosk`, `automotive`, `watch`, `embedded`, `desktop-sim`, `terminal`; legacy unhyphenated aliases accepted on parse only), added `dynamic-type`, `theme`, `compositor`, `cols`, and `rows` to `@media`, and updated `prefers-color-scheme` to always evaluate concrete resolved `light` or `dark`.
 3. **Strict `@media` vs. `@supports` Separation (§9.3):** Moved platform `target` queries out of `@supports` into `@media`, and aligned `@supports` with the boot-time frozen `DialectManifest` elements/modifiers contract.
 
@@ -110,7 +110,7 @@ The key words `MUST`, `MUST NOT`, `REQUIRED`, `SHOULD`, `SHOULD NOT`, and `MAY` 
 Conformant VSS engines MUST enforce:
 
 1. **Maximum `@import` depth:** MUST cap nested `@import` chains (RECOMMENDED: 8) and detect/break `@import` cycles.
-2. **URL scheme sanitization:** `@import` MUST enforce strict `http`/`https` allowlists, and `@font-face` `src: url(...)` MUST enforce strict `http`, `https`, and bounded `data:font/*` allowlists — unconditionally rejecting `file://`, `javascript:`, `vbscript:`, `intent://`, `data:text/html`, ASCII control characters (`\r`, `\n`, `\0`), protocol-relative bypasses (`//`), and path traversal (`..`, `%2e`) while enforcing standard same-origin / CORS policies.
+2. **Addresses:** An engine MUST parse the address with the [WHATWG URL algorithm](https://url.spec.whatwg.org/), relative to the document or the stylesheet that it is written in, and check the result, not the text. `@import` allows only `https`, and `@font-face` `src: url(...)` only `https` and bounded `data:font/*`. `http` is allowed only if the document itself comes from `http` on the same computer. The engine MUST check every redirect in the same way, and enforce standard same-origin / CORS policies and the page's Content Security Policy (`style-src`, `font-src`).
 3. **Bounded parsing & expansion:** MUST enforce bounded nesting depth (RECOMMENDED: 64), bounded `var()` substitution depth/expansion size (preventing exponential "billion-laughs" `--a: var(--b) var(--b)` expansion!), and stylesheet byte budgets.
 4. **Iterative evaluation:** Selector matching and stylesheet AST traversal MUST NOT risk call-stack overflow on deep DOM trees or deeply nested rules.
 
@@ -289,7 +289,7 @@ For each renderable element `E` in the DOM, the VSS engine computes its styles i
    - For each statement in the rule in top-to-bottom source order:
      - If `reset;`: set `M = []` (clears prior accumulated modifiers from lower-cascade rules; does NOT clear `--*` custom properties).
      - Otherwise: perform `var(...)` and `attr(...)` substitution (Section 8) on the statement and **append** the resulting resolved modifier statement to `M`.
-4. **Unified Inline `style="..."` Folding:** Process the element's inline `style="..."` attribute through the exact same Phase 2 pipeline (`reset;` handling, `var(...)` + `attr(...)` substitution, and statement splitting) and append its resolved modifier statements to `M` — **even when the document loads zero `<link rel="stylesheet">` or `<style>` blocks**. The native dialect renderer receives one unified resolved list `M` per node and MUST NOT have to merge external stylesheets with raw inline `style="..."` attributes separately.
+4. **Unified Inline `style="..."` Folding:** Process the element's inline `style="..."` attribute through the exact same Phase 2 pipeline (`reset;` handling, `var(...)` + `attr(...)` substitution, and statement splitting) and append its resolved modifier statements to `M` — **even when the document loads zero `<link rel="stylesheet">` or `<style>` blocks**. A chain such as `padding(8).bold()` counts as one statement for each modifier in it. The native dialect renderer receives one unified resolved list `M` per node and MUST NOT have to merge external stylesheets with raw inline `style="..."` attributes separately.
 
 ### 7.2 Why Append + Tokens Beats Implicit Deduplication
 
@@ -372,6 +372,8 @@ attr( <attr-name> type(<type-token>) )
 attr( <attr-name> [ type(<type-token>) ]? , <fallback-tokens> )
 ```
 
+The type can be written with or without angle brackets: `type(<number>)`, as in CSS, or `type(number)`. In a `style="..."` attribute only the second form works, because XML does not allow a `<` there.
+
 Example:
 
 ```css
@@ -381,17 +383,21 @@ Example:
 }
 ```
 
-Resolution rules (10 canonical types unified with VML 2.1.0):
+Resolution rules (9 canonical types unified with VML 2.1.0):
 
 1. **Exact Case Lookup (Same Element Only):** `<attr-name>` matches the element's live DOM attribute using exact case-sensitive lookup (never ancestors or siblings).
 2. **Type Serialization:**
-   - Default (omitted `type(...)`) or `type(<string>)`: substitutes a properly escaped quoted string literal (`"..."`).
+   - Without a type: a number (a sign, digits, a fraction and an exponent, all but the digits optional), `true` and `false` are put in as they are written, and anything else as a quoted string. So `padding(attr(data-pad, 14))` gets a number, and `navigationTitle(attr(title))` gets a text. A parameter that takes a text MUST read such a number, `true` or `false` as the text that is written there, so a title of `2026` works, too.
+   - `type(<string>)`: always a properly escaped quoted string literal (`"..."`).
    - `type(<number>)` / `type(<integer>)`: validates a finite numeric/integer attribute value and substitutes the raw numeric literal.
-   - `type(<length>)`: validates a finite numeric or dimension length token (e.g., `16`, `16.dp`, `12px`) and substitutes it for the target dialect.
-   - `type(<boolean>)`: parses strictly per VML 2.1 §3.4 boolean semantics (`"true"`/`"1"` or presence-boolean truthy → `true`; `"false"`/`"0"` → `false`) and substitutes the boolean literal.
-   - `type(<angle>)` / `type(<color>)` / `type(<url>)` / `type(<ident>)` / `type(*)`: validates/substitutes the corresponding token sequence for the target dialect (enforcing URL allowlists for `<url>`).
+   - `type(<length>)`: validates a finite number with or without a unit (e.g., `16`, `16.dp`, `12px`) and substitutes it for the target dialect.
+   - `type(<boolean>)`: parses strictly per VML 2.1 §3.4 boolean semantics (`""`, `"true"`, `"1"` or the name of the attribute → `true`; `"false"`/`"0"` → `false`; anything else is invalid) and substitutes the boolean literal.
+   - `type(<angle>)` / `type(<color>)` / `type(<ident>)` / `type(*)`: validates/substitutes the corresponding token sequence for the target dialect.
 3. **Missing or Invalid Attribute:** Substitutes `<fallback-tokens>` if provided (recursively resolving `var()`/`attr()` inside the fallback); otherwise marks only the containing modifier statement invalid and logs a diagnostic warning.
-4. **Automatic Reactivity:** Because VSS Core owns `attr()` expansion, mutating any attribute referenced by `attr(...)` on element `E` MUST automatically mark `E` dirty for incremental style recomputation without requiring the native renderer to parse `attr()` syntax or track attribute dependencies.
+4. **Arguments That Take a Name:** Some modifiers need the name of the attribute and not its value, because they read it by themselves and send an event when the user changes it: `sheet(isPresented: attr(showSheet), content: :details)`. The client names these arguments in its manifest (client-spec §3.4). There the engine leaves the whole `attr(...)` as it is written.
+5. **Never in an Address:** As in CSS, a value from `attr()` MUST NOT be used as an address or as part of one, for example in `url(...)`. The statement is invalid then. Otherwise a stylesheet of somebody else could send data of the page to its own server.
+6. **Secrets:** Neither `attr()` nor an attribute selector (Section 5.1) sees the `value` of a `<SecureField>`, a `nonce` attribute, or the `content` of a `<meta>` element. To them these attributes do not exist.
+7. **Automatic Reactivity:** Because VSS Core owns `attr()` expansion, mutating any attribute referenced by `attr(...)` on element `E` MUST automatically mark `E` dirty for incremental style recomputation without requiring the native renderer to parse `attr()` syntax or track attribute dependencies.
 
 ---
 
@@ -550,10 +556,12 @@ While VSS Core guarantees deterministic left-to-right modifier ordering, some na
 
 In SwiftUI, `Text`, `Image`, `AsyncImage`, and `Shape` have specialized modifier overloads (`bold()`, `italic()`, `resizable()`, `renderingMode(...)`, `fill(...)`, `stroke(...)`, `trim(...)`) that return `Text`/`Image`/`Shape` rather than `some View`, and therefore MUST run before general `View` modifiers (`padding()`, `background()`, `frame()`).
 
-When multiple **separate** VSS rules match a `<Text>`, `<Image>`, or `Shape` node (e.g., a base `.padded` rule adds `padding(8)` and a higher-specificity `.title` rule adds `bold()`):
+So a SwiftUI renderer applies them in this order, wherever they come from (a rule, several rules, or the `style="..."` attribute, with or without a stylesheet on the page):
 
-- Within a **single** rule (or inline `style="..."`), modifiers retain strict author order (out-of-order context modifiers emit `FYRE-MOD-003`).
-- Across **merged** rules, a SwiftUI renderer MAY partition strictly context-specific modifiers (`Text`/`Image`/`Shape` modifiers) ahead of general `View` modifiers — preserving relative order within each bucket — so utility classes compose cleanly without silently dropping `bold()` or `resizable()`.
+1. the modifiers that only exist for the type of the element (`Text`, `Image` or `Shape`), in the order of `M`,
+2. all other modifiers, in the order of `M`.
+
+`<Image style="frame(width: 40).resizable()"/>` works like that, and so does a `.padded` rule with `padding(8)` together with a `.title` rule with `bold()`. A modifier that does not exist for the element at all is skipped with `FYRE-MOD-003`.
 
 Dialects whose modifier pipelines are uniformly typed (such as Jetpack Compose's `Modifier` chain) need no partitioning — `M` applies straight through in exact cascade order.
 
@@ -645,8 +653,9 @@ ModifierToken   = VarFunc
 VarFunc         = "var(" , WS? , "--" , IDENT , [ WS? , "," , WS? , BalancedValue ] , WS? , ")" ;
 AttrFunc        = "attr(" , WS? , IDENT , [ WS , "type(" , WS? , AttrType , WS? , ")" ] ,
                   [ WS? , "," , WS? , BalancedValue ] , WS? , ")" ;
-AttrType        = "<string>" | "<number>" | "<integer>" | "<length>" | "<angle>"
-                | "<color>" | "<url>" | "<boolean>" | "<ident>" | "*" ;
+AttrType        = AttrTypeName | "<" , AttrTypeName , ">" | "*" ;
+AttrTypeName    = "string" | "number" | "integer" | "length" | "angle"
+                | "color" | "boolean" | "ident" ;
 
 SupportsCond    = "not" , WS , SupportsInParens
                 | SupportsInParens , { WS , ( "and" | "or" ) , WS , SupportsInParens } ;
