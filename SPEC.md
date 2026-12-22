@@ -397,7 +397,7 @@ Resolution rules (9 canonical types unified with VML):
 
 1. **Exact Case Lookup (Same Element Only):** `<attr-name>` matches the element's live DOM attribute using exact case-sensitive lookup (never ancestors or siblings).
 2. **Type Serialization:**
-   - Without a type: a number (a sign, digits, a fraction and an exponent, all but the digits optional), `true` and `false` are put in as they are written, and anything else as a quoted string. So `padding(attr(data-pad, 14))` gets a number, and `navigationTitle(attr(title))` gets a text. A parameter that takes a text MUST read such a number, `true` or `false` as the text that is written there, so a title of `2026` works, too. And one that takes `true` or `false` reads `1` and `0` like them.
+   - Without a type: a number, `true` and `false` are put in as they are, and anything else as a quoted string. Numbers are written as in CSS (`12`, `-0.5`, `.5`, `1e3`), and the engine puts them in without an exponent and with a digit before the point (`0.5`, `1000`), because not every dialect reads the short forms. So `padding(attr(data-pad, 14))` gets a number, and `navigationTitle(attr(title))` gets a text. A parameter that takes a text MUST read such a number, `true` or `false` as the text that is written there, so a title of `2026` works, too. And one that takes `true` or `false` reads `1` and `0` like them.
    - `type(<string>)`: always a properly escaped quoted string literal (`"..."`).
    - `type(<number>)` / `type(<integer>)`: validates a finite numeric/integer attribute value and substitutes the raw numeric literal.
    - `type(<length>)`: validates a finite number, alone or with a unit. `px` stands for the unit of length of the dialect, a point in SwiftUI and a dp in Jetpack, so the engine leaves it out: `12px` becomes `12`. A unit that only one dialect has, such as `16.dp`, is invalid in every other one.
@@ -405,8 +405,8 @@ Resolution rules (9 canonical types unified with VML):
    - `type(<angle>)` / `type(<color>)` / `type(<ident>)` / `type(*)`: validates/substitutes the corresponding token sequence for the target dialect.
 3. **Missing or Invalid Attribute:** Substitutes `<fallback-tokens>` if provided (recursively resolving `var()`/`attr()` inside the fallback); otherwise marks only the containing modifier statement invalid and logs a diagnostic warning.
 4. **Arguments That Take a Name:** Some modifiers need the name of the attribute and not its value, because they read it by themselves and send an event when the user changes it: `sheet(isPresented: attr(showSheet), content: :details)`. The client names these arguments in its manifest (client-spec §3.4). There the engine leaves the whole `attr(...)` as it is written.
-5. **Never in an Address:** As in CSS, a value from `attr()` MUST NOT be used as an address or as part of one, for example in `url(...)`. The statement is invalid then. Otherwise a stylesheet of somebody else could send data of the page to its own server.
-6. **Secrets:** Neither `attr()` nor an attribute selector (Section 5.1) sees the `value` of a `<SecureField>`, a `nonce` attribute, or the `content` of a `<meta>` element. To them these attributes do not exist.
+5. **Never in an Address:** As in CSS, a value from `attr()`, or its fallback, MUST NOT be used as an address or as part of one, in `url(...)` or `src(...)`. The statement is invalid then. Otherwise a stylesheet of somebody else could send data of the page to its own server.
+6. **Secrets:** Neither `attr()` nor an attribute selector (Section 5.1) sees the text of a password field (`value` and `text` of `<SecureField>` in SwiftUI), a `nonce` attribute, or the `content` of a `<meta>` element. To them these attributes do not exist.
 7. **Automatic Reactivity:** Because VSS Core owns `attr()` expansion, mutating any attribute referenced by `attr(...)` on element `E` MUST automatically mark `E` dirty for incremental style recomputation without requiring the native renderer to parse `attr()` syntax or track attribute dependencies.
 
 ---
@@ -609,7 +609,7 @@ Following CSS's forward-compatible parsing principle ("ignore what you don't und
 
 ## 14. Formal Core Grammar (EBNF)
 
-The grammar is ISO EBNF with three additions: `X?` is the same as `[ X ]`, `&( X )` says that X has to follow and is not part of the match, and `/…/` is a regular expression. Section 4 says where upper and lower case are the same.
+The grammar is ISO EBNF with three additions: `X?` is the same as `[ X ]`, `&( X )` says that X has to follow and is not part of the match, and `/…/` is a regular expression. Section 4 says where upper and lower case are the same. An engine MUST read everything that fits this grammar. It MAY read more, for example an unclosed comment at the end.
 
 ```ebnf
 Stylesheet      = [ BOM ] , StylesheetBody ;
@@ -663,12 +663,15 @@ ElementQuery    = "element(" , WS? , IDENT , WS? , ")" ;
 ModifierQuery   = IDENT , "(" , { Balanced | ";" } , ")" ;
 
 MediaQueryList  = MediaQuery , { WS? , "," , WS? , MediaQuery } ;
-MediaQuery      = "not" , WS , MediaInParens
+MediaQuery      = [ ( "not" | "only" ) , WS ] , MediaType , { WS , "and" , WS , MediaInParens }
+                | "not" , WS , MediaInParens
                 | MediaInParens , ( { WS , "and" , WS , MediaInParens } | { WS , "or" , WS , MediaInParens } ) ;
+MediaType       = "all" | "screen" | "print" ;
 MediaInParens   = "(" , WS? , ( MediaQuery | MediaFeature ) , WS? , ")" ;
 MediaFeature    = IDENT , [ WS? , ":" , WS? , MediaValue ]
-                | [ MediaValue , WS? , Compare , WS? ] , IDENT , WS? , Compare , WS? , MediaValue ;
-MediaValue      = Number , [ IDENT ] | IDENT | String ;
+                | [ MediaValue , WS? , Compare , WS? ] , IDENT , WS? , Compare , WS? , MediaValue
+                | MediaValue , WS? , Compare , WS? , IDENT ;
+MediaValue      = Number , [ IDENT ] | /[0-9]+(\.[0-9]+){2,}/ | IDENT | String ;
 Compare         = "<=" | ">=" | "<" | ">" | "=" ;
 
 (* As in CSS Selectors Level 4 *)
