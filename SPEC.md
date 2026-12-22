@@ -445,12 +445,12 @@ Every parameter of the client profile ([VML, Section 4.2](https://github.com/fyr
 | `prefers-reduced-transparency` | `no-preference`, `reduce` | `reduced-transparency` |
 | `prefers-contrast` | `no-preference`, `more` | `contrast` |
 | `color-gamut` | `srgb`, `p3`, `rec2020`. A wide screen also matches the smaller ones. | `gamut` |
-| `hover` | `hover`, `none` | `input` |
-| `pointer` | `fine`, `coarse`, `none` | `input` |
+| `hover` | `hover` for the inputs `pointer` and `gaze`, `none` for all others | `input` |
+| `pointer` | `fine` for `pointer`, `coarse` for `touch`, `gaze` and `crown`, `none` for `focus` and `keyboard` | `input` |
 | `width`, `height` | A length in points or dp (`min-width: 768px`) | The size of the window |
 | `orientation` | `portrait`, `landscape` | The size of the window |
 
-A feature that the client does not send matches nothing, with one exception: `(spatial: none)` matches a device that is not spatial.
+A parameter that the client does not send has no value, so on a device without a theme `(theme: nord)` is false and `not (theme: nord)` is true. The one exception is `(spatial: none)`, which is true on a device that is not spatial. A name that is no media feature is never true, not even with `not`, as in CSS.
 
 ### 9.3 `@supports` (Native Capability & Modifier Queries)
 
@@ -668,7 +668,7 @@ MediaQuery      = "not" , WS , MediaInParens
 MediaInParens   = "(" , WS? , ( MediaQuery | MediaFeature ) , WS? , ")" ;
 MediaFeature    = IDENT , [ WS? , ":" , WS? , MediaValue ]
                 | [ MediaValue , WS? , Compare , WS? ] , IDENT , WS? , Compare , WS? , MediaValue ;
-MediaValue      = Number , [ IDENT ] | IDENT ;
+MediaValue      = Number , [ IDENT ] | IDENT | String ;
 Compare         = "<=" | ">=" | "<" | ">" | "=" ;
 
 (* As in CSS Selectors Level 4 *)
