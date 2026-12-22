@@ -8,12 +8,12 @@
 
 # View Style Sheets (VSS) Specification
 
-Authoritative specification for **View Style Sheets (VSS) 1.1.0** — a **UI-framework-agnostic stylesheet language** pairing a CSS-standard outer cascade (`@layer`, `@media`, `@supports`, `@font-face`, `@import`, `&` nesting, selectors, inheritable `--custom-properties` + `var()`/one-way `attr()`) with **ordered native modifier statements** for any UI toolkit.
+Authoritative specification for **View Style Sheets (VSS)** — a **UI-framework-agnostic stylesheet language** pairing a CSS-standard outer cascade (`@layer`, `@media`, `@supports`, `@font-face`, `@import`, `&` nesting, selectors, inheritable `--custom-properties` + `var()`/one-way `attr()`) with **ordered native modifier statements** for any UI toolkit.
 
-- **Read the full specification:** [SPEC.md](./SPEC.md) (`v1.1.0`)
-- **Companion markup specification:** [View Markup Language (VML) 2.1.0](https://github.com/fyre-project/vml-spec/blob/main/SPEC.md)
-- **Shared Zig mock engine:** [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock) (`v0.3.0`)
-- **Client specification & generator skill:** [`fyre-project/client-spec`](https://github.com/fyre-project/client-spec) (`v1.2.0`)
+- **Read the full specification:** [SPEC.md](./SPEC.md)
+- **Companion markup specification:** [View Markup Language (VML)](https://github.com/fyre-project/vml-spec/blob/main/SPEC.md)
+- **Shared Zig mock engine:** [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock)
+- **Client specification & generator skill:** [`fyre-project/client-spec`](https://github.com/fyre-project/client-spec)
 - **Crane web engine:** [`crana-casa/crane`](https://github.com/crana-casa/crane)
 
 ## Responsibility Split
@@ -37,7 +37,11 @@ Authoritative specification for **View Style Sheets (VSS) 1.1.0** — a **UI-fra
 | `text/ratatui+vss` | Ratatui terminal style & layout statements | [`fyre-project/fyre-ratatui`](https://github.com/fyre-project/fyre-ratatui) |
 | `text/bubbletea+vss` | Bubble Tea / Lip Gloss v2 terminal style statements | [`fyre-project/fyre-bubbletea`](https://github.com/fyre-project/fyre-bubbletea) |
 
+## Checks
+
+`../vml-spec/scripts/check-grammar.py SPEC.md` checks that every example in the specification fits its grammar. It needs Python 3.8 or newer.
+
 ## Versioning
 
 - `SPEC.md` on `main` tracks the active specification at a stable URL (`https://github.com/fyre-project/vss-spec/blob/main/SPEC.md`).
-- Frozen point-in-time releases are published via git tags (current: `v1.1.0`).
+- Frozen point-in-time releases are published via git tags.

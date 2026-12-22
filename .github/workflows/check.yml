@@ -1,0 +1,22 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  grammar:
+    name: Examples fit the grammar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The script is in the repository of the VML spec, which has a grammar, too.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: fyre-project/vml-spec
+          path: vml-spec
+      - run: ./vml-spec/scripts/check-grammar.py SPEC.md

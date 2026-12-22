@@ -1,9 +1,9 @@
 # View Style Sheets (VSS) Specification
 
-**Version:** 1.1.0  
+**Version:** 1.2.0  
 **Status:** Authoritative Specification (supersedes VSS 1.0 Draft)  
 **Media Types:** `text/<dialect>+vss` (`text/swiftui+vss`, `text/jetpack+vss`, `text/qt+vss`, `text/gtk+vss`, `text/iced+vss`, `text/gpui+vss`, `text/dear-imgui+vss`, `text/lvgl+vss`, `text/ratatui+vss`, `text/bubbletea+vss`; generic `text/vss`)  
-**Companion Specifications:** [View Markup Language (VML) 2.1.0](https://github.com/fyre-project/vml-spec/blob/main/SPEC.md) · [Fyre Native Client Specification v1.2.0](https://github.com/fyre-project/client-spec/blob/main/SPEC.md)
+**Companion Specifications:** [View Markup Language (VML) 2.2.0](https://github.com/fyre-project/vml-spec/blob/main/SPEC.md) · [Fyre Native Client Specification v2.0.0](https://github.com/fyre-project/client-spec/blob/main/SPEC.md)
 
 ---
 
@@ -22,7 +22,7 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 
 ## Table of Contents
 
-- [Summary of Changes (VSS 1.0 → 1.1.0)](#summary-of-changes-vss-10--110)
+- [Summary of Changes](#summary-of-changes)
 1. [Architecture & Design Principles](#1-architecture--design-principles)
 2. [Conformance & Security](#2-conformance--security)
 3. [Media Types, Loading & PWA Caching](#3-media-types-loading--pwa-caching)
@@ -41,9 +41,19 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 
 ---
 
-## Summary of Changes (VSS 1.0 → 1.1.0)
+## Summary of Changes
 
-1. **Canonical `attr()` Types Unified with VML 2.1.0 (§8.3 & §14):** Added `<length>` and `<boolean>` so VSS 1.1 and VML 2.1 share the exact 10 canonical `attr()` types (`<string>`, `<number>`, `<integer>`, `<length>`, `<angle>`, `<color>`, `<url>`, `<boolean>`, `<ident>`, `*`), strictly as one-way downward attribute reads.
+### From VSS 1.1.0 to 1.2.0
+
+1. **`attr()`:** Without a type, a number, `true` and `false` stay what they are, and only other values become a text. The type can be written without angle brackets. The type `<url>` is gone: a value from `attr()` is never part of an address. `attr()` and attribute selectors do not see passwords and nonces. An argument that takes the name of an attribute gets the name (§8.3).
+2. **Inline styles** behave the same with and without a stylesheet on the page (§7.1, §11).
+3. **`@media`:** Every parameter of the client profile is a media feature with the same name (§9.2).
+4. **Addresses** are resolved first and checked afterwards, so `../tokens.vss` works. Only `https` is allowed (§2.3).
+5. **The grammar** is complete, and all examples of this document are checked against it (§14).
+
+### From VSS 1.0 to 1.1.0
+
+1. **Canonical `attr()` Types Unified with VML 2.1.0 (§8.3 & §14):** Added `<length>` and `<boolean>` so VSS 1.1 and VML 2.1 share the exact 9 canonical `attr()` types (`<string>`, `<number>`, `<integer>`, `<length>`, `<angle>`, `<color>`, `<boolean>`, `<ident>`, `*`), strictly as one-way downward attribute reads.
 2. **Canonical 19 `target` Tokens & Expanded `@media` Features (§9.2):** Aligned `target` with the exact 19 canonical target tokens (`ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`, `android`, `android-tv`, `wear-os`, `android-xr`, `linux`, `omarchy`, `windows`, `kiosk`, `automotive`, `watch`, `embedded`, `desktop-sim`, `terminal`; legacy unhyphenated aliases accepted on parse only), added `dynamic-type`, `theme`, `compositor`, `cols`, and `rows` to `@media`, and updated `prefers-color-scheme` to always evaluate concrete resolved `light` or `dark`.
 3. **Strict `@media` vs. `@supports` Separation (§9.3):** Moved platform `target` queries out of `@supports` into `@media`, and aligned `@supports` with the boot-time frozen `DialectManifest` elements/modifiers contract.
 
@@ -75,7 +85,7 @@ While CSS's *property vocabulary* is HTML-specific, CSS's **stylesheet architect
 1. **Framework-Agnostic Core:** The VSS parser, selector matcher, cascade engine, and `--var()` resolver MUST NOT hardcode SwiftUI, Jetpack Compose, or any other UI toolkit's modifier names.
 2. **Ordered Functional Composition:** Modifier statements execute in deterministic order — never collapsed into an unordered property bag.
 3. **Tokens Override, Modifiers Compose:** Values meant to be overridden across themes, breakpoints, or states use inheritable `--custom-properties`; modifier chains compose in cascade order.
-4. **Zero Translation Tax:** Modifier calls inside VSS rule blocks use the exact same dialect grammar as inline `style="..."` attributes in the host markup language (e.g., VML 2.1).
+4. **Zero Translation Tax:** Modifier calls inside VSS rule blocks use the exact same dialect grammar as inline `style="..."` attributes in the host markup language (e.g., VML).
 5. **No Invented Web Paths:** Fetching, CORS, HTTP caching, Service Workers, `matchMedia`, pseudo-class state, and DevTools inspection flow through the browser engine's standard mechanisms.
 
 ### 1.4 Responsibility Boundary (VSS Engine vs. Native Dialect Renderer)
@@ -110,7 +120,7 @@ The key words `MUST`, `MUST NOT`, `REQUIRED`, `SHOULD`, `SHOULD NOT`, and `MAY` 
 Conformant VSS engines MUST enforce:
 
 1. **Maximum `@import` depth:** MUST cap nested `@import` chains (RECOMMENDED: 8) and detect/break `@import` cycles.
-2. **URL scheme sanitization:** `@import` MUST enforce strict `http`/`https` allowlists, and `@font-face` `src: url(...)` MUST enforce strict `http`, `https`, and bounded `data:font/*` allowlists — unconditionally rejecting `file://`, `javascript:`, `vbscript:`, `intent://`, `data:text/html`, ASCII control characters (`\r`, `\n`, `\0`), protocol-relative bypasses (`//`), and path traversal (`..`, `%2e`) while enforcing standard same-origin / CORS policies.
+2. **Addresses:** An engine MUST parse the address with the [WHATWG URL algorithm](https://url.spec.whatwg.org/), relative to the document or the stylesheet that it is written in, and check the result, not the text. `@import` allows only `https`, and `@font-face` `src: url(...)` only `https` and bounded `data:font/*`. `http` is allowed only if the document itself comes from `http` on the same computer. The engine MUST check every redirect in the same way, and enforce standard same-origin / CORS policies and the page's Content Security Policy (`style-src`, `font-src`).
 3. **Bounded parsing & expansion:** MUST enforce bounded nesting depth (RECOMMENDED: 64), bounded `var()` substitution depth/expansion size (preventing exponential "billion-laughs" `--a: var(--b) var(--b)` expansion!), and stylesheet byte budgets.
 4. **Iterative evaluation:** Selector matching and stylesheet AST traversal MUST NOT risk call-stack overflow on deep DOM trees or deeply nested rules.
 
@@ -164,7 +174,7 @@ A host VML document loads external VSS stylesheets using the standard HTML/web `
 External `.vss` resources are standard subresources fetched by the browser engine:
 
 - They MUST participate in standard HTTP caching (`Cache-Control`, `ETag`, `Last-Modified`), Service Worker `fetch` interception, and Cache API offline storage.
-- Stylesheet requests carry the engine's live `Accept` profile header (Section 4 of VML 2.1), enabling optional server-side negotiation when desired.
+- Stylesheet requests carry the engine's live `Accept` profile header (Section 4 of VML), enabling optional server-side negotiation when desired.
 - Native clients MUST NOT build a separate ad-hoc `.vss` HTTP cache outside the browser engine.
 
 ---
@@ -195,7 +205,7 @@ VSS adopts CSS Selectors Level 4 syntax with exact case-sensitive element and at
 | **Attribute** | `[disabled]`, `[role="destructive"]`, `[data-tier^="pro"]`, `[class~="active"]`, `[href$=".pdf"]`, `[title*="sale" i]` | Exact attribute-name match; supports `=`, `~=`, `|=`, `^=`, `$=`, `*=` and optional `i` / `s` value flags. |
 | **Combinators** | `A B` (descendant), `A > B` (child), `A + B` (next-sibling), `A ~ B` (subsequent-sibling) | Standard CSS tree combinators over the live VML DOM. |
 | **Logical** | `:is(...)`, `:where(...)`, `:not(...)`, `:has(...)` | Standard CSS specificity (`:where()` contributes `0`). |
-| **Structural** | `:root`, `:first-child`, `:last-child`, `:only-child`, `:nth-child(An+B)`, `:nth-last-child(An+B)`, `:empty` | `:root` matches `<vml>` (or document root element in fragment mode). |
+| **Structural** | `:root`, `:first-child`, `:last-child`, `:only-child`, `:nth-child(An+B)`, `:nth-last-child(An+B)`, `:empty` | `:root` matches `<vml>`. A client does not draw `<vml>`, so `:root` also matches the first element of the page that it draws: `:root { bold(); }` makes the whole page bold. In fragment mode, that is the only one. |
 | **Interactive & State** | `:hover`, `:active`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`, `:enabled`, `:checked`, `:invalid`, `:placeholder-shown` | Driven by live DOM state and native input events (`:checked` matches boolean controls whose active state is on, e.g. `isOn="true"` or `checked`). |
 
 ### 5.2 Named Slot Pseudo-Element (`::slot(...)`) *(Optional Extension)*
@@ -289,7 +299,7 @@ For each renderable element `E` in the DOM, the VSS engine computes its styles i
    - For each statement in the rule in top-to-bottom source order:
      - If `reset;`: set `M = []` (clears prior accumulated modifiers from lower-cascade rules; does NOT clear `--*` custom properties).
      - Otherwise: perform `var(...)` and `attr(...)` substitution (Section 8) on the statement and **append** the resulting resolved modifier statement to `M`.
-4. **Unified Inline `style="..."` Folding:** Process the element's inline `style="..."` attribute through the exact same Phase 2 pipeline (`reset;` handling, `var(...)` + `attr(...)` substitution, and statement splitting) and append its resolved modifier statements to `M` — **even when the document loads zero `<link rel="stylesheet">` or `<style>` blocks**. The native dialect renderer receives one unified resolved list `M` per node and MUST NOT have to merge external stylesheets with raw inline `style="..."` attributes separately.
+4. **Unified Inline `style="..."` Folding:** Process the element's inline `style="..."` attribute through the exact same Phase 2 pipeline (`reset;` handling, `var(...)` + `attr(...)` substitution, and statement splitting) and append its resolved modifier statements to `M` — **even when the document loads zero `<link rel="stylesheet">` or `<style>` blocks**. A chain such as `padding(8).bold()` counts as one statement for each modifier in it. The native dialect renderer receives one unified resolved list `M` per node and MUST NOT have to merge external stylesheets with raw inline `style="..."` attributes separately.
 
 ### 7.2 Why Append + Tokens Beats Implicit Deduplication
 
@@ -372,6 +382,8 @@ attr( <attr-name> type(<type-token>) )
 attr( <attr-name> [ type(<type-token>) ]? , <fallback-tokens> )
 ```
 
+The type can be written with or without angle brackets: `type(<number>)`, as in CSS, or `type(number)`. In a `style="..."` attribute only the second form works, because XML does not allow a `<` there.
+
 Example:
 
 ```css
@@ -381,17 +393,21 @@ Example:
 }
 ```
 
-Resolution rules (10 canonical types unified with VML 2.1.0):
+Resolution rules (9 canonical types unified with VML):
 
 1. **Exact Case Lookup (Same Element Only):** `<attr-name>` matches the element's live DOM attribute using exact case-sensitive lookup (never ancestors or siblings).
 2. **Type Serialization:**
-   - Default (omitted `type(...)`) or `type(<string>)`: substitutes a properly escaped quoted string literal (`"..."`).
-   - `type(<number>)` / `type(<integer>)`: validates a finite numeric/integer attribute value and substitutes the raw numeric literal.
-   - `type(<length>)`: validates a finite numeric or dimension length token (e.g., `16`, `16.dp`, `12px`) and substitutes it for the target dialect.
-   - `type(<boolean>)`: parses strictly per VML 2.1 §3.4 boolean semantics (`"true"`/`"1"` or presence-boolean truthy → `true`; `"false"`/`"0"` → `false`) and substitutes the boolean literal.
-   - `type(<angle>)` / `type(<color>)` / `type(<url>)` / `type(<ident>)` / `type(*)`: validates/substitutes the corresponding token sequence for the target dialect (enforcing URL allowlists for `<url>`).
+   - Without a type: a number, `true` and `false` are put in as they are, and anything else as a quoted string. Numbers are written as in CSS (`12`, `-0.5`, `.5`, `1e3`), and the engine puts them in without an exponent and with a digit before the point (`0.5`, `1000`), because not every dialect reads the short forms. So `padding(attr(data-pad, 14))` gets a number, and `navigationTitle(attr(title))` gets a text. A parameter that takes a text MUST read such a number, `true` or `false` as the text that is written there, so a title of `2026` works, too. And one that takes `true` or `false` reads `1` and `0` like them.
+   - `type(<string>)`: always a properly escaped quoted string literal (`"..."`).
+   - `type(<number>)` / `type(<integer>)`: checks that the value is a finite number, or a whole number written only with digits and a sign, and puts it in, written out as described above.
+   - `type(<length>)`: validates a finite number, alone or with a unit. `px` stands for the unit of length of the dialect, a point in SwiftUI and a dp in Jetpack, so the engine leaves it out: `12px` becomes `12`. A unit that only one dialect has, such as `16.dp`, is invalid in every other one.
+   - `type(<boolean>)`: parses strictly per VML §3.4 boolean semantics (`""`, `"true"`, `"1"` or the name of the attribute → `true`; `"false"`/`"0"` → `false`; anything else is invalid) and substitutes the boolean literal.
+   - `type(<angle>)` / `type(<color>)` / `type(<ident>)` / `type(*)`: validates/substitutes the corresponding token sequence for the target dialect.
 3. **Missing or Invalid Attribute:** Substitutes `<fallback-tokens>` if provided (recursively resolving `var()`/`attr()` inside the fallback); otherwise marks only the containing modifier statement invalid and logs a diagnostic warning.
-4. **Automatic Reactivity:** Because VSS Core owns `attr()` expansion, mutating any attribute referenced by `attr(...)` on element `E` MUST automatically mark `E` dirty for incremental style recomputation without requiring the native renderer to parse `attr()` syntax or track attribute dependencies.
+4. **Arguments That Take a Name:** Some modifiers need the name of the attribute and not its value, because they read it by themselves and send an event when the user changes it: `sheet(isPresented: attr(showSheet), content: :details)`. The client names these arguments in its manifest (client-spec §3.4). There the engine leaves the whole `attr(...)` as it is written.
+5. **Never in an Address:** As in CSS, a value from `attr()`, or its fallback, MUST NOT be used as an address or as part of one, in `url(...)` or `src(...)`. The statement is invalid then. Otherwise a stylesheet of somebody else could send data of the page to its own server.
+6. **Secrets:** Neither `attr()` nor an attribute selector (Section 5.1) sees the text of a password field (`value` and `text` of `<SecureField>` in SwiftUI), a `nonce` attribute, or the `content` of a `<meta>` element. To them these attributes do not exist.
+7. **Automatic Reactivity:** Because VSS Core owns `attr()` expansion, mutating any attribute referenced by `attr(...)` on element `E` MUST automatically mark `E` dirty for incremental style recomputation without requiring the native renderer to parse `attr()` syntax or track attribute dependencies.
 
 ---
 
@@ -418,29 +434,23 @@ Unlayered rules ALWAYS have higher cascade priority than layered rules.
 
 ### 9.2 `@media` (Responsive & Platform Queries)
 
-VSS supports standard CSS Media Queries Level 4/5 syntax (`and`, `or`, `not`, range syntax `width >= 768px`, `cols >= 90`) combining standard web features with native platform features aligned with VML 2.1's `Accept` profile:
+VSS has the syntax of CSS Media Queries Level 4: `and`, `or`, `not`, `min-` and `max-`, and comparisons such as `width >= 768px`.
 
-| Media Feature | Standard / Native | Example Values |
+Every parameter of the client profile ([VML, Section 4.2](https://github.com/fyre-project/vml-spec/blob/main/SPEC.md#42-the-client-profile)) is a media feature with the same name and the same values: `(target: watchos)`, `(h-size: compact)`, `(dynamic-type: accessibility3)`, `(theme: nord)`. Numbers can be compared (`cols >= 90`, `min-rows: 30`), and `os` is compared as a version (`os >= 26.0`). These features have the names and the values of CSS:
+
+| Media Feature | Values | Comes from |
 |---|---|---|
-| `prefers-color-scheme` | Standard CSS | `light`, `dark` *(always concrete resolved scheme; `system` is NEVER evaluated or emitted)* |
-| `prefers-reduced-motion` | Standard CSS | `no-preference`, `reduce` |
-| `prefers-contrast` | Standard CSS | `no-preference`, `more`, `less` |
-| `prefers-reduced-transparency` | Standard CSS | `no-preference`, `reduce` |
-| `orientation` | Standard CSS | `portrait`, `landscape` |
-| `width` / `min-width` / `max-width` / `height` | Standard CSS | Logical points/dp (`min-width: 768px`, `width >= 600px`) |
-| `color-gamut` | Standard CSS | `srgb`, `p3`, `rec2020` |
-| `hover` / `pointer` | Standard CSS | `hover: hover\|none`, `pointer: fine\|coarse\|none` |
-| `target` | Native Platform | Canonical 19 tokens: `ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`, `android`, `android-tv`, `wear-os`, `android-xr`, `linux`, `omarchy`, `windows`, `kiosk`, `automotive`, `watch`, `embedded`, `desktop-sim`, `terminal` *(legacy aliases `androidtv`, `wearos`, `androidxr` accepted on parse only, NEVER emitted)* |
-| `input` | Native Platform | `touch`, `pointer`, `focus`, `crown`, `gaze`, `keyboard` |
-| `h-size` / `v-size` | Native Platform | `compact`, `regular` |
-| `spatial` | Native Platform | `none`, `window`, `volume`, `immersive` |
-| `dir` | Native Platform | `ltr`, `rtl` |
-| `os` | Native Platform | Numeric version comparison (`os >= 26.0`, `os >= 18.0`) |
-| `dynamic-type` | Native Platform | `xSmall`..`xxxLarge`, `accessibility1`..`accessibility5` |
-| `theme` | Desktop / WM | Active desktop/compositor theme token (`tokyo-night`, `catppuccin`, `gruvbox`, `nord`, `rose-pine`, `kanagawa`) |
-| `compositor` | Desktop / WM | `hyprland`, `kwin`, `mutter`, `sway`, `quartz`, `dwm`, `x11` |
-| `cols` | Terminal UI | Positive integer terminal column count; supports range syntax (`cols >= 90`, `max-cols: 89`) |
-| `rows` | Terminal UI | Positive integer terminal row count; supports range syntax (`rows >= 24`, `min-rows: 30`) |
+| `prefers-color-scheme` | `light`, `dark` | `color-scheme` |
+| `prefers-reduced-motion` | `no-preference`, `reduce` | `reduced-motion` |
+| `prefers-reduced-transparency` | `no-preference`, `reduce` | `reduced-transparency` |
+| `prefers-contrast` | `no-preference`, `more` | `contrast` |
+| `color-gamut` | `srgb`, `p3`, `rec2020`. A wide screen also matches the smaller ones. | `gamut` |
+| `hover` | `hover` for the inputs `pointer` and `gaze`, `none` for all others | `input` |
+| `pointer` | `fine` for `pointer`, `coarse` for `touch`, `gaze` and `crown`, `none` for `focus` and `keyboard` | `input` |
+| `width`, `height` | A length in points or dp (`min-width: 768px`) | The size of the window |
+| `orientation` | `portrait`, `landscape` | The size of the window |
+
+A parameter that the client does not send has no value, so on a device without a theme `(theme: nord)` is false and `not (theme: nord)` is true. The one exception is `(spatial: none)`, which is true on a device that is not spatial. A name that is no media feature is never true, not even with `not`, as in CSS.
 
 ### 9.3 `@supports` (Native Capability & Modifier Queries)
 
@@ -550,10 +560,12 @@ While VSS Core guarantees deterministic left-to-right modifier ordering, some na
 
 In SwiftUI, `Text`, `Image`, `AsyncImage`, and `Shape` have specialized modifier overloads (`bold()`, `italic()`, `resizable()`, `renderingMode(...)`, `fill(...)`, `stroke(...)`, `trim(...)`) that return `Text`/`Image`/`Shape` rather than `some View`, and therefore MUST run before general `View` modifiers (`padding()`, `background()`, `frame()`).
 
-When multiple **separate** VSS rules match a `<Text>`, `<Image>`, or `Shape` node (e.g., a base `.padded` rule adds `padding(8)` and a higher-specificity `.title` rule adds `bold()`):
+So a SwiftUI renderer applies them in this order, wherever they come from (a rule, several rules, or the `style="..."` attribute, with or without a stylesheet on the page):
 
-- Within a **single** rule (or inline `style="..."`), modifiers retain strict author order (out-of-order context modifiers emit `FYRE-MOD-003`).
-- Across **merged** rules, a SwiftUI renderer MAY partition strictly context-specific modifiers (`Text`/`Image`/`Shape` modifiers) ahead of general `View` modifiers — preserving relative order within each bucket — so utility classes compose cleanly without silently dropping `bold()` or `resizable()`.
+1. the modifiers that only exist for the type of the element (`Text`, `Image` or `Shape`), in the order of `M`,
+2. all other modifiers, in the order of `M`.
+
+`<Image style="frame(width: 40).resizable()"/>` works like that, and so does a `.padded` rule with `padding(8)` together with a `.title` rule with `bold()`. A modifier that does not exist for the element at all is skipped with `FYRE-MOD-003`.
 
 Dialects whose modifier pipelines are uniformly typed (such as Jetpack Compose's `Modifier` chain) need no partitioning — `M` applies straight through in exact cascade order.
 
@@ -597,8 +609,11 @@ Following CSS's forward-compatible parsing principle ("ignore what you don't und
 
 ## 14. Formal Core Grammar (EBNF)
 
+The grammar is ISO EBNF with three additions: `X?` is the same as `[ X ]`, `&( X )` says that X has to follow and is not part of the match, and `/…/` is a regular expression. Section 4 says where upper and lower case are the same. An engine MUST read everything that fits this grammar. It MAY read more, for example an unclosed comment at the end.
+
 ```ebnf
-Stylesheet      = [ BOM ] , { WS | Comment | AtRule | QualifiedRule } ;
+Stylesheet      = [ BOM ] , StylesheetBody ;
+StylesheetBody  = { WS | AtRule | QualifiedRule } ;
 
 AtRule          = ImportRule | LayerRule | MediaRule | SupportsRule | FontFaceRule | GenericAtRule ;
 
@@ -606,55 +621,81 @@ ImportRule      = "@import" , WS , ( String | UrlFunc ) ,
                   [ WS , "layer" , [ "(" , LayerName , ")" ] ] ,
                   [ WS , "supports(" , SupportsCond , ")" ] ,
                   [ WS , MediaQueryList ] , WS? , ";" ;
+UrlFunc         = "url(" , WS? , ( String | /[^\s"'()\\]+/ ) , WS? , ")" ;
 
-LayerRule       = "@layer" , WS? , LayerNameList , WS? , ";"
+LayerRule       = "@layer" , WS , LayerNameList , WS? , ";"
                 | "@layer" , [ WS , LayerName ] , WS? , "{" , StylesheetBody , "}" ;
 LayerNameList   = LayerName , { WS? , "," , WS? , LayerName } ;
 LayerName       = IDENT , { "." , IDENT } ;
 
 MediaRule       = "@media" , WS , MediaQueryList , WS? , "{" , StylesheetBody , "}" ;
 SupportsRule    = "@supports" , WS , SupportsCond , WS? , "{" , StylesheetBody , "}" ;
-FontFaceRule    = "@font-face" , WS? , "{" , { WS | Comment | CssDescriptor } , "}" ;
-GenericAtRule   = "@" , IDENT , BalancedPrelude , ( ";" | "{" , BalancedBlock , "}" ) ;
+FontFaceRule    = "@font-face" , WS? , "{" , { WS | Descriptor } , "}" ;
+Descriptor      = IDENT , WS? , ":" , Balanced , End ;
+GenericAtRule   = /@(?!(import|layer|media|supports|font-face)\b)[\w-]+/ , Balanced , ( ";" | "{" , { Balanced | ";" } , "}" ) ;
 
-StylesheetBody  = { WS | Comment | AtRule | QualifiedRule } ;
 QualifiedRule   = SelectorList , WS? , "{" , RuleBody , "}" ;
+RuleBody        = { WS | CustomPropDecl | ResetStmt | NestedAtRule | NestedRule | ModifierStmt } ;
 
-RuleBody        = { WS | Comment | RuleItem } ;
-RuleItem        = CustomPropDecl
-                | ResetStmt
-                | NestedAtRule
-                | NestedRule
-                | ModifierStmt ;
+CustomPropDecl  = "--" , IDENT , WS? , ":" , Balanced , End ;
+ResetStmt       = "reset" , WS? , End ;
+NestedAtRule    = "@media" , WS , MediaQueryList , WS? , "{" , RuleBody , "}"
+                | "@supports" , WS , SupportsCond , WS? , "{" , RuleBody , "}"
+                | "@layer" , [ WS , LayerName ] , WS? , "{" , RuleBody , "}" ;
+NestedRule      = NestedSelector , { WS? , "," , WS? , NestedSelector } , WS? , "{" , RuleBody , "}" ;
+End             = ";" | &( "}" ) ;
 
-CustomPropDecl  = "--" , IDENT , WS? , ":" , BalancedValue , ( ";" | &("}") ) ;
-ResetStmt       = "reset" , WS? , ( ";" | &("}") ) ;
-NestedAtRule    = ( MediaRule | SupportsRule | LayerRule ) ;   (* Inside rules, bodies allow RuleBody *)
-NestedRule      = NestedSelectorList , WS? , "{" , RuleBody , "}" ;
+(* The Core does not look into a modifier. It replaces every VarCall and AttrCall in it, and gives the text to the
+   dialect. Curly braces are only allowed inside (...) or [...]. *)
+ModifierStmt    = &( IDENT | "." | "var(" | "attr(" ) , Flat , { Flat } , End ;
 
-(* Opaque to VSS Core; balanced tokens handed to the Dialect Renderer after var()/attr() substitution.
-   Curly braces { ... } are permitted inside (...) or [...], never bare at statement level. *)
-ModifierStmt    = ModifierToken , { ModifierToken } , ( ";" | &("}") ) ;
-ModifierToken   = VarFunc
-                | AttrFunc
-                | "(" , { BalancedToken } , ")"
-                | "[" , { BalancedToken } , "]"
-                | String
-                | AnyTokenExceptSemicolonOrBrace ;
-
-VarFunc         = "var(" , WS? , "--" , IDENT , [ WS? , "," , WS? , BalancedValue ] , WS? , ")" ;
-AttrFunc        = "attr(" , WS? , IDENT , [ WS , "type(" , WS? , AttrType , WS? , ")" ] ,
-                  [ WS? , "," , WS? , BalancedValue ] , WS? , ")" ;
-AttrType        = "<string>" | "<number>" | "<integer>" | "<length>" | "<angle>"
-                | "<color>" | "<url>" | "<boolean>" | "<ident>" | "*" ;
+VarCall         = "var(" , WS? , "--" , IDENT , [ WS? , "," , Balanced ] , ")" ;
+AttrCall        = "attr(" , WS? , IDENT , [ WS , "type(" , WS? , AttrType , WS? , ")" ] ,
+                  [ WS? , "," , Balanced ] , WS? , ")" ;
+AttrType        = AttrTypeName | "<" , AttrTypeName , ">" | "*" ;
+AttrTypeName    = "string" | "number" | "integer" | "length" | "angle"
+                | "color" | "boolean" | "ident" ;
 
 SupportsCond    = "not" , WS , SupportsInParens
-                | SupportsInParens , { WS , ( "and" | "or" ) , WS , SupportsInParens } ;
+                | SupportsInParens , ( { WS , "and" , WS , SupportsInParens } | { WS , "or" , WS , SupportsInParens } ) ;
 SupportsInParens = "(" , WS? , ( SupportsCond | ElementQuery | ModifierQuery ) , WS? , ")" ;
 ElementQuery    = "element(" , WS? , IDENT , WS? , ")" ;
-ModifierQuery   = BalancedModifierCall ;
+ModifierQuery   = IDENT , "(" , { Balanced | ";" } , ")" ;
 
-SelectorList    = ComplexSelector , { WS? , "," , WS? , ComplexSelector } ;
+MediaQueryList  = MediaQuery , { WS? , "," , WS? , MediaQuery } ;
+MediaQuery      = [ ( "not" | "only" ) , WS ] , MediaType , { WS , "and" , WS , MediaInParens }
+                | "not" , WS , MediaInParens
+                | MediaInParens , ( { WS , "and" , WS , MediaInParens } | { WS , "or" , WS , MediaInParens } ) ;
+MediaType       = "all" | "screen" | "print" ;
+MediaInParens   = "(" , WS? , ( MediaQuery | MediaFeature ) , WS? , ")" ;
+MediaFeature    = IDENT , [ WS? , ":" , WS? , MediaValue ]
+                | [ MediaValue , WS? , Compare , WS? ] , IDENT , WS? , Compare , WS? , MediaValue
+                | MediaValue , WS? , Compare , WS? , IDENT ;
+MediaValue      = Number , [ IDENT ] | /[0-9]+(\.[0-9]+){2,}/ | IDENT | String ;
+Compare         = "<=" | ">=" | "<" | ">" | "=" ;
+
+(* As in CSS Selectors Level 4 *)
+SelectorList    = Selector , { WS? , "," , WS? , Selector } ;
+NestedSelector  = [ ( ">" | "+" | "~" ) , WS? ] , Selector ;
+Selector        = Compound , { ( WS? , ( ">" | "+" | "~" ) , WS? | WS ) , Compound } ;
+Compound        = ( IDENT | "*" | "&" | Simple ) , { "&" | Simple } ;
+Simple          = "." , IDENT | "#" , IDENT | AttributeSelector | PseudoClass | SlotSelector ;
+AttributeSelector = "[" , WS? , IDENT , WS? ,
+                  [ ( "=" | "~=" | "|=" | "^=" | "$=" | "*=" ) , WS? , ( IDENT | String ) , WS? , [ "i" | "s" ] , WS? ] , "]" ;
+PseudoClass     = ":" , IDENT , [ "(" , Balanced , ")" ] ;
+SlotSelector    = "::slot(" , WS? , IDENT , WS? , ")" ;
+
+(* Any text with balanced brackets. ";" and "}" end it, outside of brackets. *)
+Balanced        = { Flat | "{" , { Balanced | ";" } , "}" } ;
+Flat            = /([^()[\]{};"'\/]|\/(?!\*))+/ | Comment | String
+                | "(" , { Balanced | ";" } , ")" | "[" , { Balanced | ";" } , "]" ;
+
+String          = /"([^"\\\r\n]|\\.)*"/ | /'([^'\\\r\n]|\\.)*'/ ;
+Number          = /[-+]?([0-9]+(\.[0-9]+)?|\.[0-9]+)/ ;
+IDENT           = /-?[A-Za-z_][\w-]*/ ;
+WS              = /([ \t\r\n\f]|\/\*((?!\*\/).)*\*\/)+/s ;     (* A comment counts as white space *)
+Comment         = /\/\*((?!\*\/).)*\*\//s ;
+BOM             = /\ufeff/ ;
 ```
 
 ---
@@ -850,7 +891,7 @@ Because VSS Core treats modifier statements as balanced dialect token streams af
 1. Register a media type `text/<toolkit>+vss`.
 2. Provide a dialect parser for the toolkit's modifier statements.
 3. Implement `@supports (...)` capability lookup against the toolkit's runtime registry.
-4. Consume the per-node ordered modifier sequence emitted by Crane's VSS engine (or [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock) `v0.3.0` during development).
+4. Consume the per-node ordered modifier sequence emitted by Crane's VSS engine (or [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock) during development).
 
 **Reference Dialect Implementations (All 10 Existing Fyre Clients):** [`fyre-swiftui`](https://github.com/fyre-project/fyre-swiftui) (`text/swiftui+vss`), [`fyre-jetpack`](https://github.com/fyre-project/fyre-jetpack) (`text/jetpack+vss`), [`fyre-qt`](https://github.com/fyre-project/fyre-qt) (`text/qt+vss`), [`fyre-gtk`](https://github.com/fyre-project/fyre-gtk) (`text/gtk+vss`), [`fyre-iced`](https://github.com/fyre-project/fyre-iced) (`text/iced+vss`), [`fyre-gpui`](https://github.com/fyre-project/fyre-gpui) (`text/gpui+vss`), [`fyre-dear-imgui`](https://github.com/fyre-project/fyre-dear-imgui) (`text/dear-imgui+vss`), [`fyre-lvgl`](https://github.com/fyre-project/fyre-lvgl) (`text/lvgl+vss`), [`fyre-ratatui`](https://github.com/fyre-project/fyre-ratatui) (`text/ratatui+vss`), and [`fyre-bubbletea`](https://github.com/fyre-project/fyre-bubbletea) (`text/bubbletea+vss`).
 
