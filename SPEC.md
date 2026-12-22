@@ -387,7 +387,7 @@ Resolution rules (9 canonical types unified with VML 2.1.0):
 
 1. **Exact Case Lookup (Same Element Only):** `<attr-name>` matches the element's live DOM attribute using exact case-sensitive lookup (never ancestors or siblings).
 2. **Type Serialization:**
-   - Without a type: a number (a sign, digits, a fraction and an exponent, all but the digits optional), `true` and `false` are put in as they are written, and anything else as a quoted string. So `padding(attr(data-pad, 14))` gets a number, and `navigationTitle(attr(title))` gets a text. A parameter that takes a text MUST read such a number, `true` or `false` as the text that is written there, so a title of `2026` works, too.
+   - Without a type: a number (a sign, digits, a fraction and an exponent, all but the digits optional), `true` and `false` are put in as they are written, and anything else as a quoted string. So `padding(attr(data-pad, 14))` gets a number, and `navigationTitle(attr(title))` gets a text. A parameter that takes a text MUST read such a number, `true` or `false` as the text that is written there, so a title of `2026` works, too. And one that takes `true` or `false` reads `1` and `0` like them.
    - `type(<string>)`: always a properly escaped quoted string literal (`"..."`).
    - `type(<number>)` / `type(<integer>)`: validates a finite numeric/integer attribute value and substitutes the raw numeric literal.
    - `type(<length>)`: validates a finite number with or without a unit (e.g., `16`, `16.dp`, `12px`) and substitutes it for the target dialect.
