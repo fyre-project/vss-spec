@@ -514,6 +514,8 @@ Uses standard CSS Fonts Level 4 descriptors:
 
 Supported descriptors: `font-family` (REQUIRED), `src` (REQUIRED), `font-weight` (`100`–`900`, `normal`, `bold`, or range `100 900`), `font-style` (`normal`, `italic`, `oblique`), `font-display` (`auto`, `block`, `swap`, `fallback`, `optional`). Fonts declared via `@font-face` in VSS feed the exact same engine/platform font registry as `<FontFace>` elements in VML `<head>`.
 
+**When a Font Is Fetched:** As soon as the engine has the stylesheet, it MUST fetch the font of every `@font-face` rule whose conditions (`@media`, `@supports`) are true, whether or not a style uses the font. CSS waits until a style needs it. Here that would tell the owner of the font which rules match, and so what the attributes of the page say (Section 8.3).
+
 ### 9.5 `@import`
 
 ```css
