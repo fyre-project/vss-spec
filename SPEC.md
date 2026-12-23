@@ -167,6 +167,8 @@ A host VML document loads external VSS stylesheets using the standard HTML/web `
 
 > **Note:** VML 1.0's proprietary `<Style url="..."/>` element is dropped in favor of standard `<link rel="stylesheet" href="..."/>` and `<style>` so Crane, Service Workers, `<link rel="preload" as="style">`, and web framework asset helpers work natively with zero custom elements.
 
+`media` on a `<link>` or a `<style>` says for which screens its rules are, wherever the element is. An element with `disabled` styles nothing until the attribute goes. The stylesheets of a page apply in the order in which their elements are written, a `<link>` and a `<style>` alike.
+
 **Dialect Mismatch Rule:** If an external stylesheet declares a specific `Content-Type: text/<dialectA>+vss` that does not match the active renderer's dialect `<dialectB>` (and is not generic `text/vss`), the engine MUST skip applying its modifier rules (emitting an informational diagnostic) rather than feeding foreign modifiers into the wrong UI framework.
 
 ### 3.3 HTTP Caching & Progressive Web Apps (PWA)
@@ -206,7 +208,7 @@ VSS adopts CSS Selectors Level 4 syntax with exact case-sensitive element and at
 | **Combinators** | `A B` (descendant), `A > B` (child), `A + B` (next-sibling), `A ~ B` (subsequent-sibling) | Standard CSS tree combinators over the live VML DOM. |
 | **Logical** | `:is(...)`, `:where(...)`, `:not(...)`, `:has(...)` | Standard CSS specificity (`:where()` contributes `0`). |
 | **Structural** | `:root`, `:first-child`, `:last-child`, `:only-child`, `:nth-child(An+B)`, `:nth-last-child(An+B)`, `:empty` | `:root` matches `<vml>`. A client does not get `<vml>`, so `:root` also matches `<body>`: `:root { bold(); }` makes the whole page bold. In fragment mode, it matches the first element. |
-| **Interactive & State** | `:hover`, `:active`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`, `:enabled`, `:checked`, `:invalid`, `:placeholder-shown` | Driven by live DOM state and native input events (`:checked` matches boolean controls whose active state is on, e.g. `isOn="true"` or `checked`). |
+| **Interactive & State** | `:hover`, `:active`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`, `:enabled`, `:checked`, `:invalid`, `:placeholder-shown` | Driven by live DOM state and native input events (`:checked` matches boolean controls whose active state is on, e.g. `isOn="true"` or `checked`). Which attributes put an element into a state comes from the client ([client-spec, Section 3.4](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#34-normative-dialectmanifest-schema-c-abi--fyre_wire_v2-binary-format)). `:disabled` also matches an element with `aria-disabled="true"`, and `:enabled` does not, because in VML this attribute disables an element exactly as `disabled` does. The value of a read-only control is never `:invalid`. |
 
 ### 5.2 Named Slot Pseudo-Element (`::slot(...)`) *(Optional Extension)*
 
@@ -584,7 +586,7 @@ In a Crane-backed runtime:
    - DOM structure, `class`, `id`, inline `style`, or any attribute referenced by a selector or `attr(...)` mutates,
    - Interactive pseudo-classes (`:hover`, `:active`, `:focus`, `:disabled`, `:checked`) change,
    - Environment / `@media` inputs (color scheme, viewport size, orientation, dynamic type, spatial mode) change, or
-   - A `<link rel="stylesheet">` or inline `<style>` element is added, removed, or reloaded.
+   - A `<link rel="stylesheet">` or inline `<style>` element is added, removed, or reloaded, or its `media` or `disabled` changes.
 3. **Pre-Split Statement Delivery & Interning:** For each node whose resolved modifier list `M` changed, Crane SHOULD transmit `M` in the atomic `RenderCommit` as an **ordered list of pre-split individual modifier statements** (e.g., `["padding(16)", "background(#ffffff)"]`), rather than concatenating all matched rules into a single opaque string. Engines MAY intern unique statement strings into a session- or commit-scoped string table and transmit compact integer statement IDs per node.
    - **Why:** In large virtualized lists (`List`, `LazyVStack`, `LazyColumn`), hundreds of sibling rows resolve to identical modifier statements. Statement-level delivery lets native renderers cache parsed modifier structs in O(1) per unique statement string/ID, preserves exact statement boundaries for single-statement error recovery, and avoids redundant re-tokenization on the native side.
    - Nodes whose resolved `M` is unchanged incur zero commit payload and zero renderer re-parsing.
