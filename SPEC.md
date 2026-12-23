@@ -406,7 +406,7 @@ Resolution rules (9 canonical types unified with VML):
 3. **Missing or Invalid Attribute:** Substitutes `<fallback-tokens>` if provided (recursively resolving `var()`/`attr()` inside the fallback); otherwise marks only the containing modifier statement invalid and logs a diagnostic warning.
 4. **Arguments That Take a Name:** Some modifiers need the name of the attribute and not its value, because they read it by themselves and send an event when the user changes it: `sheet(isPresented: attr(showSheet), content: :details)`. The client names these arguments in its manifest (client-spec §3.4). There the engine leaves the whole `attr(...)` as it is written. The client applies the type and the fallback by itself. Without either, a missing attribute counts as false or empty, and the statement is not skipped.
 5. **Never in an Address:** As in CSS, a value from `attr()`, or its fallback, MUST NOT be used as an address or as part of one, in `url(...)` or `src(...)`. The statement is invalid then. Otherwise a stylesheet of somebody else could send data of the page to its own server.
-6. **Secrets:** Neither `attr()` nor an attribute selector (Section 5.1) sees the text of a password field (`value` and `text` of `<SecureField>` in SwiftUI) or of an element with the `hidden` attribute, a `nonce` attribute, or the `content` of a `<meta>` element. To them these attributes do not exist.
+6. **Secrets:** Neither `attr()` nor an attribute selector (Section 5.1) sees the text of a password field (the `value_attributes` of an element with `value_is_secret` in the manifest, such as `value` and `text` of `<SecureField>` in SwiftUI) or of an element with the `hidden` attribute, a `nonce` attribute, or the `content` of a `<meta>` element. To them these attributes do not exist.
 7. **Automatic Reactivity:** Because VSS Core owns `attr()` expansion, mutating any attribute referenced by `attr(...)` on element `E` MUST automatically mark `E` dirty for incremental style recomputation without requiring the native renderer to parse `attr()` syntax or track attribute dependencies.
 
 ---
@@ -662,7 +662,7 @@ SupportsCond    = "not" , WS , SupportsInParens
                 | SupportsInParens , ( { WS , "and" , WS , SupportsInParens } | { WS , "or" , WS , SupportsInParens } ) ;
 SupportsInParens = "(" , WS? , ( SupportsCond | ElementQuery | ModifierQuery ) , WS? , ")" ;
 ElementQuery    = "element(" , WS? , IDENT , WS? , ")" ;
-ModifierQuery   = IDENT , "(" , { Balanced | ";" } , ")" ;
+ModifierQuery   = IDENT , { "." , IDENT } , "(" , { Balanced | ";" } , ")" ;
 
 MediaQueryList  = MediaQuery , { WS? , "," , WS? , MediaQuery } ;
 MediaQuery      = [ ( "not" | "only" ) , WS ] , MediaType , { WS , "and" , WS , MediaInParens }
