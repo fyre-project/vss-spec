@@ -205,7 +205,7 @@ VSS adopts CSS Selectors Level 4 syntax with exact case-sensitive element and at
 | **Attribute** | `[disabled]`, `[role="destructive"]`, `[data-tier^="pro"]`, `[class~="active"]`, `[href$=".pdf"]`, `[title*="sale" i]` | Exact attribute-name match; supports `=`, `~=`, `|=`, `^=`, `$=`, `*=` and optional `i` / `s` value flags. |
 | **Combinators** | `A B` (descendant), `A > B` (child), `A + B` (next-sibling), `A ~ B` (subsequent-sibling) | Standard CSS tree combinators over the live VML DOM. |
 | **Logical** | `:is(...)`, `:where(...)`, `:not(...)`, `:has(...)` | Standard CSS specificity (`:where()` contributes `0`). |
-| **Structural** | `:root`, `:first-child`, `:last-child`, `:only-child`, `:nth-child(An+B)`, `:nth-last-child(An+B)`, `:empty` | `:root` matches `<vml>`. A client does not draw `<vml>`, so `:root` also matches the first element of the page that it draws: `:root { bold(); }` makes the whole page bold. In fragment mode, that is the only one. |
+| **Structural** | `:root`, `:first-child`, `:last-child`, `:only-child`, `:nth-child(An+B)`, `:nth-last-child(An+B)`, `:empty` | `:root` matches `<vml>`. A client does not get `<vml>`, so `:root` also matches `<body>`: `:root { bold(); }` makes the whole page bold. In fragment mode, it matches the first element. |
 | **Interactive & State** | `:hover`, `:active`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`, `:enabled`, `:checked`, `:invalid`, `:placeholder-shown` | Driven by live DOM state and native input events (`:checked` matches boolean controls whose active state is on, e.g. `isOn="true"` or `checked`). |
 
 ### 5.2 Named Slot Pseudo-Element (`::slot(...)`) *(Optional Extension)*
