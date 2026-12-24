@@ -50,6 +50,7 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 3. **`@media`:** Every parameter of the client profile is a media feature with the same name (§9.2).
 4. **Addresses** are resolved first and checked afterwards, so `../tokens.vss` works. Only `https` is allowed (§2.3).
 5. **The grammar** is complete, and all examples of this document are checked against it (§14).
+6. **Selectors for forms:** `:required`, `:optional`, `:valid`, `:user-valid` and `:user-invalid` are new. `:invalid` follows the checks of a form, and not `aria-invalid` (§5.1).
 
 ### From VSS 1.0 to 1.1.0
 
@@ -208,7 +209,8 @@ VSS adopts CSS Selectors Level 4 syntax with exact case-sensitive element and at
 | **Combinators** | `A B` (descendant), `A > B` (child), `A + B` (next-sibling), `A ~ B` (subsequent-sibling) | Standard CSS tree combinators over the live VML DOM. |
 | **Logical** | `:is(...)`, `:where(...)`, `:not(...)`, `:has(...)` | Standard CSS specificity (`:where()` contributes `0`). |
 | **Structural** | `:root`, `:first-child`, `:last-child`, `:only-child`, `:nth-child(An+B)`, `:nth-last-child(An+B)`, `:empty` | `:root` matches `<vml>`. A client does not get `<vml>`, so `:root` also matches `<body>`: `:root { bold(); }` makes the whole page bold. In fragment mode, it matches the first element. |
-| **Interactive & State** | `:hover`, `:active`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`, `:enabled`, `:checked`, `:invalid`, `:placeholder-shown` | Driven by live DOM state and native input events (`:checked` matches boolean controls whose active state is on, e.g. `isOn="true"` or `checked`. It follows the value of the control, also its `default_value`). Which attributes put an element into a state comes from the client ([client-spec, Section 3.4](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#34-normative-dialectmanifest-schema-c-abi--fyre_wire_v2-binary-format)). `:disabled` also matches an element with `aria-disabled="true"`, and `:enabled` does not, because in VML this attribute disables an element exactly as `disabled` does. The value of a read-only control is never `:invalid`. |
+| **Interactive & State** | `:hover`, `:active`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`, `:enabled`, `:checked`, `:placeholder-shown` | Driven by live DOM state and native input events (`:checked` matches boolean controls whose active state is on, e.g. `isOn="true"` or `checked`. It follows the value of the control, also its `default_value`). Which attributes put an element into a state comes from the client ([client-spec, Section 3.4](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#34-normative-dialectmanifest-schema-c-abi--fyre_wire_v2-binary-format)). `:disabled` also matches an element with `aria-disabled="true"`, and a control inside a disabled element. `:enabled` matches neither, because in VML both are disabled exactly as with `disabled`. |
+| **Forms** | `:required`, `:optional`, `:valid`, `:invalid`, `:user-valid`, `:user-invalid` | They match the controls of [VML, Section 6.5](https://github.com/fyre-project/vml-spec/blob/main/SPEC.md#65-forms) as in HTML, also without a form. `:valid` and `:invalid` match a form, too: it is invalid if one of its controls is. The last two only count once the user has changed the value or has tried to send the form. A control that is never checked, such as a read-only, a disabled or a hidden one, matches none of the last four. `aria-invalid="true"` says nothing about them, but `[aria-invalid="true"]` finds it. |
 
 ### 5.2 Named Slot Pseudo-Element (`::slot(...)`) *(Optional Extension)*
 
@@ -584,7 +586,7 @@ In a Crane-backed runtime:
 1. **Parsing & Indexing:** Crane parses each loaded `.vss` sheet into an indexed rule set (keyed by rightmost ID, class, tag, or universal selector) plus `@media` / `@supports` guards.
 2. **Change Reactivity:** Re-computation triggers incrementally only for affected subtrees when:
    - DOM structure, `class`, `id`, inline `style`, or any attribute referenced by a selector or `attr(...)` mutates,
-   - Interactive pseudo-classes (`:hover`, `:active`, `:focus`, `:disabled`, `:checked`) change,
+   - Interactive pseudo-classes (`:hover`, `:active`, `:focus`, `:disabled`, `:checked`) or those of forms, such as `:invalid`, change,
    - Environment / `@media` inputs (color scheme, viewport size, orientation, dynamic type, spatial mode) change, or
    - A `<link rel="stylesheet">` or inline `<style>` element is added, removed, or reloaded, or its `media` or `disabled` changes.
 3. **Pre-Split Statement Delivery & Interning:** For each node whose resolved modifier list `M` changed, Crane SHOULD transmit `M` in the atomic `RenderCommit` as an **ordered list of pre-split individual modifier statements** (e.g., `["padding(16)", "background(#ffffff)"]`), rather than concatenating all matched rules into a single opaque string. Engines MAY intern unique statement strings into a session- or commit-scoped string table and transmit compact integer statement IDs per node.
