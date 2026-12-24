@@ -205,7 +205,7 @@ VSS adopts CSS Selectors Level 4 syntax with exact case-sensitive element and at
 | **Universal** | `*` | Matches any renderable element in `<body>`. |
 | **Class** | `.card`, `.btn-primary` | Matches whitespace-separated tokens in the element's `class` attribute (case-sensitive). |
 | **ID** | `#checkout-submit` | Matches element's `id` attribute (case-sensitive). |
-| **Attribute** | `[disabled]`, `[role="destructive"]`, `[data-tier^="pro"]`, `[class~="active"]`, `[href$=".pdf"]`, `[title*="sale" i]` | Exact attribute-name match; supports `=`, `~=`, `|=`, `^=`, `$=`, `*=` and optional `i` / `s` value flags. |
+| **Attribute** | `[disabled]`, `[role="destructive"]`, `[data-tier^="pro"]`, `[class~="active"]`, `[href$=".pdf"]`, `[title*="sale" i]` | Exact attribute-name match; supports `=`, `~=`, `\|=`, `^=`, `$=`, `*=` and optional `i` / `s` value flags. |
 | **Combinators** | `A B` (descendant), `A > B` (child), `A + B` (next-sibling), `A ~ B` (subsequent-sibling) | Standard CSS tree combinators over the live VML DOM. |
 | **Logical** | `:is(...)`, `:where(...)`, `:not(...)`, `:has(...)` | Standard CSS specificity (`:where()` contributes `0`). |
 | **Structural** | `:root`, `:first-child`, `:last-child`, `:only-child`, `:nth-child(An+B)`, `:nth-last-child(An+B)`, `:empty` | `:root` matches `<vml>`. A client does not get `<vml>`, so `:root` also matches `<body>`: `:root { bold(); }` makes the whole page bold. In fragment mode, it matches the first element. |
