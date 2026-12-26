@@ -9,7 +9,7 @@
 
 ## Abstract
 
-View Style Sheets (VSS) is a **UI-framework-agnostic stylesheet language** for styling live native user interface trees (such as VML documents rendered via SwiftUI, Jetpack Compose, Qt 6 Quick, GTK 4, Iced, GPUI, Dear ImGui, LVGL, Ratatui, Bubble Tea, WinUI, or other native toolkits) running inside a web engine (such as [Crane](https://github.com/crana-casa/crane)).
+View Style Sheets (VSS) is a **UI-framework-agnostic stylesheet language** for styling live native user interface trees (such as VML documents rendered via SwiftUI, Jetpack Compose, Qt 6 Quick, GTK 4, Iced, GPUI, Dear ImGui, LVGL, Ratatui, Bubble Tea, WinUI, or other native toolkits) running inside a web engine (such as [Crane](https://github.com/crane-casa/crane)).
 
 VSS combines two proven ideas without forcing native UI toolkits into an HTML/CSS box model:
 
