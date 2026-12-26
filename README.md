@@ -14,7 +14,7 @@ Authoritative specification for **View Style Sheets (VSS)** — a **UI-framework
 - **Companion markup specification:** [View Markup Language (VML)](https://github.com/fyre-project/vml-spec/blob/main/SPEC.md)
 - **Shared Zig mock engine:** [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock)
 - **Client specification & generator skill:** [`fyre-project/client-spec`](https://github.com/fyre-project/client-spec)
-- **Crane web engine:** [`crana-casa/crane`](https://github.com/crana-casa/crane)
+- **Crane web engine:** [`crane-casa/crane`](https://github.com/crane-casa/crane)
 
 ## Responsibility Split
 
