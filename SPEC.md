@@ -55,7 +55,7 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 
 ### From VSS 1.0 to 1.1.0
 
-1. **Canonical `attr()` Types Unified with VML 2.1.0 (§8.3 & §14):** Added `<length>` and `<boolean>` so VSS 1.1 and VML 2.1 share the exact 9 canonical `attr()` types (`<string>`, `<number>`, `<integer>`, `<length>`, `<angle>`, `<color>`, `<boolean>`, `<ident>`, `*`), strictly as one-way downward attribute reads.
+1. **Canonical `attr()` Types Unified with VML 2.1.0 (§8.3 & §14):** Added `<length>` and `<boolean>` so VSS 1.1 and VML 2.1 share the exact 8 canonical `attr()` types (`<string>`, `<number>`, `<integer>`, `<length>`, `<angle>`, `<color>`, `<boolean>`, `<ident>`), strictly as one-way downward attribute reads.
 2. **Canonical 19 `target` Tokens & Expanded `@media` Features (§9.2):** Aligned `target` with the exact 19 canonical target tokens (`ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`, `android`, `android-tv`, `wear-os`, `android-xr`, `linux`, `omarchy`, `windows`, `kiosk`, `automotive`, `watch`, `embedded`, `desktop-sim`, `terminal`; legacy unhyphenated aliases accepted on parse only), added `dynamic-type`, `theme`, `compositor`, `cols`, and `rows` to `@media`, and updated `prefers-color-scheme` to always evaluate concrete resolved `light` or `dark`.
 3. **Strict `@media` vs. `@supports` Separation (§9.3):** Moved platform `target` queries out of `@supports` into `@media`, and aligned `@supports` with the boot-time frozen `DialectManifest` elements/modifiers contract.
 
