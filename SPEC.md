@@ -51,7 +51,7 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 4. **Addresses** are resolved first and checked afterwards, so `../tokens.vss` works. Only `https` is allowed (§2.3).
 5. **The grammar** is complete, and all examples of this document are checked against it (§14).
 6. **Selectors for forms:** `:required`, `:optional`, `:valid`, `:user-valid`, `:user-invalid`, `:read-only`, `:read-write`, `:in-range`, `:out-of-range` and `:default` are new. `:invalid` follows the checks of a form, and not `aria-invalid` (§5.1).
-7. **An attribute holds data, and no code of a dialect.** The type `*` is gone, and `<color>` only takes a color as CSS writes it. The engine writes an `<ident>` as the dialect writes the value with this name, so a page writes `leading` and not `.leading` (§8.3).
+7. **An attribute holds data, and no code of a dialect.** The type `*` is gone, and `<color>` only takes a color as CSS writes it. The engine writes an `<ident>` as the dialect writes the value with this name, so a page writes `leading` and not `.leading`. An `<angle>` without a unit is a number of degrees (§8.3).
 
 ### From VSS 1.0 to 1.1.0
 
@@ -415,7 +415,7 @@ Resolution rules (8 canonical types unified with VML). An attribute holds data, 
    - `type(<number>)` / `type(<integer>)`: checks that the value is a finite number, or a whole number written only with digits and a sign, and puts it in, written out as described above.
    - `type(<length>)`: validates a finite number, alone or with a unit. `px` stands for the unit of length of the dialect, a point in SwiftUI and a dp in Jetpack, so the engine leaves it out: `12px` becomes `12`. A unit that only one dialect has, such as `16.dp`, is invalid in every other one.
    - `type(<boolean>)`: parses strictly per VML §3.4 boolean semantics (`""`, `"true"`, `"1"` or the name of the attribute → `true`; `"false"`/`"0"` → `false`; anything else is invalid) and substitutes the boolean literal.
-   - `type(<angle>)`: a finite number with a unit of CSS, such as `45deg`, or `0`.
+   - `type(<angle>)`: a finite number with a unit of CSS, such as `45deg`. A number alone is one of degrees, as in every other attribute that holds an angle, so the engine writes `45` as `45deg`.
    - `type(<color>)`: a color as CSS writes it: a name, `#2563eb`, or a function such as `rgb(255 0 0 / 50%)`. Every dialect MUST read these in a statement. The names also include `clear`, `mint`, `primary`, `secondary` and `accentcolor`, which stand for the colors of the dialect.
    - `type(<ident>)`: one word, such as `leading`. It stands for the value with this name, and the engine writes it as the dialect does: `.leading` in SwiftUI. So `multilineTextAlignment(attr(align type(<ident>)))` works with `align="leading"`.
 3. **Missing or Invalid Attribute:** Substitutes `<fallback-tokens>` if provided (recursively resolving `var()`/`attr()` inside the fallback); otherwise marks only the containing modifier statement invalid and logs a diagnostic warning.
