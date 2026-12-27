@@ -51,6 +51,7 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 4. **Addresses** are resolved first and checked afterwards, so `../tokens.vss` works. Only `https` is allowed (§2.3).
 5. **The grammar** is complete, and all examples of this document are checked against it (§14).
 6. **Selectors for forms:** `:required`, `:optional`, `:valid`, `:user-valid`, `:user-invalid`, `:read-only`, `:read-write`, `:in-range`, `:out-of-range` and `:default` are new. `:invalid` follows the checks of a form, and not `aria-invalid` (§5.1).
+7. **An attribute holds data, and no code of a dialect.** The type `*` is gone, and `<color>` only takes a color as CSS writes it. The engine writes an `<ident>` as the dialect writes the value with this name, so a page writes `leading` and not `.leading` (§8.3).
 
 ### From VSS 1.0 to 1.1.0
 
@@ -405,7 +406,7 @@ Example:
 }
 ```
 
-Resolution rules (9 canonical types unified with VML):
+Resolution rules (8 canonical types unified with VML). An attribute holds data, and never code of a dialect, such as `.leading` or `Color.red`:
 
 1. **Exact Case Lookup (Same Element Only):** `<attr-name>` matches the element's live DOM attribute using exact case-sensitive lookup (never ancestors or siblings). In a custom property, that is the element that sets the property (Section 7.1).
 2. **Type Serialization:**
@@ -414,7 +415,9 @@ Resolution rules (9 canonical types unified with VML):
    - `type(<number>)` / `type(<integer>)`: checks that the value is a finite number, or a whole number written only with digits and a sign, and puts it in, written out as described above.
    - `type(<length>)`: validates a finite number, alone or with a unit. `px` stands for the unit of length of the dialect, a point in SwiftUI and a dp in Jetpack, so the engine leaves it out: `12px` becomes `12`. A unit that only one dialect has, such as `16.dp`, is invalid in every other one.
    - `type(<boolean>)`: parses strictly per VML §3.4 boolean semantics (`""`, `"true"`, `"1"` or the name of the attribute → `true`; `"false"`/`"0"` → `false`; anything else is invalid) and substitutes the boolean literal.
-   - `type(<angle>)` / `type(<color>)` / `type(<ident>)` / `type(*)`: validates/substitutes the corresponding token sequence for the target dialect.
+   - `type(<angle>)`: a finite number with a unit of CSS, such as `45deg`, or `0`.
+   - `type(<color>)`: a color as CSS writes it: a name, `#2563eb`, or a function such as `rgb(255 0 0 / 50%)`. Every dialect MUST read these in a statement. The names also include `clear`, `mint`, `primary`, `secondary` and `accentcolor`, which stand for the colors of the dialect.
+   - `type(<ident>)`: one word, such as `leading`. It stands for the value with this name, and the engine writes it as the dialect does: `.leading` in SwiftUI. So `multilineTextAlignment(attr(align type(<ident>)))` works with `align="leading"`.
 3. **Missing or Invalid Attribute:** Substitutes `<fallback-tokens>` if provided (recursively resolving `var()`/`attr()` inside the fallback); otherwise marks only the containing modifier statement invalid and logs a diagnostic warning.
 4. **Arguments That Take a Name:** Some modifiers need the name of the attribute and not its value, because they read it by themselves and send an event when the user changes it: `sheet(isPresented: attr(showSheet), content: :details)`. In SwiftUI, `navigationTitle(editing: attr(title))` is another one: the user can rename the page in its title bar, the element gets a `change` event with the new text, and the old title shows until the page changes the attribute. The client names these arguments in its manifest (client-spec §3.4). There the engine leaves the whole `attr(...)` as it is written. It can also stand in a custom property that the element itself sets, as in `sheet(isPresented: var(--shown))`. If the element only inherits the property, the argument gets the value, because the client reads no attribute of another element. The client applies the type and the fallback by itself. Without either, a missing attribute counts as false or empty, and the statement is not skipped.
 5. **Never in an Address:** As in CSS, a value from `attr()`, or its fallback, MUST NOT be used as an address or as part of one, in `url(...)` or `src(...)`. The statement is invalid then. Otherwise a stylesheet of somebody else could send data of the page to its own server.
@@ -667,7 +670,7 @@ ModifierStmt    = &( IDENT | "." | "var(" | "attr(" ) , Flat , { Flat } , End ;
 VarCall         = "var(" , WS? , "--" , IDENT , [ WS? , "," , Balanced ] , ")" ;
 AttrCall        = "attr(" , WS? , IDENT , [ WS , "type(" , WS? , AttrType , WS? , ")" ] ,
                   [ WS? , "," , Balanced ] , WS? , ")" ;
-AttrType        = AttrTypeName | "<" , AttrTypeName , ">" | "*" ;
+AttrType        = AttrTypeName | "<" , AttrTypeName , ">" ;
 AttrTypeName    = "string" | "number" | "integer" | "length" | "angle"
                 | "color" | "boolean" | "ident" ;
 
