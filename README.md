@@ -26,7 +26,7 @@ Authoritative specification for **View Style Sheets (VSS)** — a **UI-framework
 | Media Type | Purpose | Reference Client |
 | --- | --- | --- |
 | `text/vss` | Framework-agnostic shared design tokens (`:root { --* }`, `@media`, `@font-face`) | All Fyre clients |
-| `text/swiftui+vss` | SwiftUI modifier statements (Apple OS 18–26) | [`fyre-project/fyre-swiftui`](https://github.com/fyre-project/fyre-swiftui) |
+| `text/swiftui+vss` | SwiftUI modifier statements (Apple OS 26 and 27) | [`fyre-project/fyre-swiftui`](https://github.com/fyre-project/fyre-swiftui) |
 | `text/jetpack+vss` | Jetpack Compose `Modifier` & Material 3 statements | [`fyre-project/fyre-jetpack`](https://github.com/fyre-project/fyre-jetpack) ([Dialect Reference](https://github.com/fyre-project/fyre-jetpack/blob/main/docs/vss-jetpack-dialect.md)) |
 | `text/qt+vss` | Qt 6 / Qt Quick modifier statements | [`fyre-project/fyre-qt`](https://github.com/fyre-project/fyre-qt) |
 | `text/gtk+vss` | GTK 4 / Libadwaita modifier statements | [`fyre-project/fyre-gtk`](https://github.com/fyre-project/fyre-gtk) |
