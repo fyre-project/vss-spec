@@ -52,6 +52,7 @@ Because the outer layer is 100% framework-agnostic, a single browser engine (Cra
 5. **The grammar** is complete, and all examples of this document are checked against it (§14).
 6. **Selectors for forms:** `:required`, `:optional`, `:valid`, `:user-valid`, `:user-invalid`, `:read-only`, `:read-write`, `:in-range`, `:out-of-range` and `:default` are new. `:invalid` follows the checks of a form, and not `aria-invalid` (§5.1).
 7. **An attribute holds data, and no code of a dialect.** The type `*` is gone, and `<color>` only takes a color as CSS writes it. The engine writes an `<ident>` as the dialect writes the value with this name, so a page writes `leading` and not `.leading`. An `<angle>` without a unit is a number of degrees (§8.3).
+8. **An address in a modifier** is `url("…")`, or `URL(string: "…")` in SwiftUI. In a stylesheet, it is relative to the stylesheet, and the engine completes it before the client gets the statement (§6.2).
 
 ### From VSS 1.0 to 1.1.0
 
@@ -278,6 +279,22 @@ The VSS Core parser does **not** need to understand SwiftUI or Jetpack Compose a
 
 This design means **any new SwiftUI OS 27 modifier, Compose 2.0 modifier, or custom app modifier works in VSS with zero changes to Crane's VSS parser**.
 
+### 6.2 Addresses in a Modifier
+
+An address in a modifier is `url("…")` or `src("…")`, in upper or lower case, with one quoted text in it and nothing else. The text can have a label. So `url("logo.png")` is an address, and so is `URL(string: "/report.pdf")` of SwiftUI. A text alone, such as `"/report.pdf"`, is none.
+
+A relative address in a stylesheet is relative to that stylesheet (Section 2.3). The client does not know which stylesheet a modifier comes from, so the engine MUST complete the address before the client gets the statement. This rule is in `https://cdn.example/css/app.vss`:
+
+```css
+.report { navigationDocument(URL(string: "/report.pdf")); }
+```
+
+The client gets `navigationDocument(URL(string: "https://cdn.example/report.pdf"))`, whatever the address of the page is.
+
+1. **The stylesheet with the modifier counts,** also if an `@import` has loaded it. After a redirect, its last address counts. It does not matter which stylesheet sets a custom property, for a whole address as for a part of one: with `--doc: URL(string: "a.pdf")` in one stylesheet and `navigationDocument(var(--doc))` in another, the second one counts. The same is true for `--doc: "a.pdf"` and `navigationDocument(URL(string: var(--doc)))`, and for a property that the element sets in its `style` attribute.
+2. **A `<style>` and a `style` attribute belong to the page.** The engine leaves an address in them as it is written, and the client reads it relative to the page, like one in any other attribute ([client-spec, Section 5.3](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#53-safeattributes-sanitization-contract)).
+3. **Some addresses need no stylesheet,** and the engine leaves them as they are written, too: a complete one, such as `https://app.example/a.png` or `data:image/png;base64,…`, an empty one, and one that starts with `#`. It also leaves one that is not valid, and the client refuses it.
+
 ---
 
 ## 7. Cascade, Ordering & Composition Semantics
@@ -420,7 +437,7 @@ Resolution rules (8 canonical types unified with VML). An attribute holds data, 
    - `type(<ident>)`: one word, such as `leading`. It stands for the value with this name, and the engine writes it as the dialect does: `.leading` in SwiftUI. So `multilineTextAlignment(attr(align type(<ident>)))` works with `align="leading"`.
 3. **Missing or Invalid Attribute:** Substitutes `<fallback-tokens>` if provided (recursively resolving `var()`/`attr()` inside the fallback); otherwise marks only the containing modifier statement invalid and logs a diagnostic warning.
 4. **Arguments That Take a Name:** Some modifiers need the name of the attribute and not its value, because they read it by themselves and send an event when the user changes it: `sheet(isPresented: attr(showSheet), content: :details)`. In SwiftUI, `navigationTitle(editing: attr(title))` is another one: the user can rename the page in its title bar, the element gets a `change` event with the new text, and the old title shows until the page changes the attribute. The client names these arguments in its manifest (client-spec §3.4). There the engine leaves the whole `attr(...)` as it is written. It can also stand in a custom property that the element itself sets, as in `sheet(isPresented: var(--shown))`. If the element only inherits the property, the argument gets the value, because the client reads no attribute of another element. The client applies the type and the fallback by itself. Without either, a missing attribute counts as false or empty, and the statement is not skipped.
-5. **Never in an Address:** As in CSS, a value from `attr()`, or its fallback, MUST NOT be used as an address or as part of one, in `url(...)` or `src(...)`. The statement is invalid then. Otherwise a stylesheet of somebody else could send data of the page to its own server.
+5. **Never in an Address:** As in CSS, a value from `attr()`, or its fallback, MUST NOT be used as an address or as part of one, in `url(...)` or `src(...)` (Section 6.2). The statement is invalid then. Otherwise a stylesheet of somebody else could send data of the page to its own server.
 6. **Secrets:** Neither `attr()` nor an attribute selector (Section 5.1) sees the text of a password field (the `value_attributes` of an element with `value_is_secret` in the manifest, such as `value` and `text` of `<SecureField>` in SwiftUI) or of an element with the `hidden` attribute, a `nonce` attribute, or the `content` of a `<meta>` element. To them these attributes do not exist.
 7. **Automatic Reactivity:** Because VSS Core owns `attr()` expansion, mutating any attribute referenced by `attr(...)` on element `E` MUST automatically mark `E` dirty for incremental style recomputation, together with the elements inside of it if a custom property of `E` reads the attribute, without requiring the native renderer to parse `attr()` syntax or track attribute dependencies.
 
@@ -663,8 +680,8 @@ NestedAtRule    = "@media" , WS , MediaQueryList , WS? , "{" , RuleBody , "}"
 NestedRule      = NestedSelector , { WS? , "," , WS? , NestedSelector } , WS? , "{" , RuleBody , "}" ;
 End             = ";" | &( "}" ) ;
 
-(* The Core does not look into a modifier. It replaces every VarCall and AttrCall in it, and gives the text to the
-   dialect. Curly braces are only allowed inside (...) or [...]. *)
+(* The Core knows no modifier. It replaces every VarCall and AttrCall in it, completes the addresses of Section 6.2,
+   and gives the text to the dialect. Curly braces are only allowed inside (...) or [...]. *)
 ModifierStmt    = &( IDENT | "." | "var(" | "attr(" ) , Flat , { Flat } , End ;
 
 VarCall         = "var(" , WS? , "--" , IDENT , [ WS? , "," , Balanced ] , ")" ;
